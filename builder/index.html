@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LINE Card Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f1,#141614);--panel:light-dark(#fff,#1f221f);--ink:light-dark(#1b1f1b,#eef0ec);--mute:light-dark(#66705f,#a7b0a2);--line:light-dark(#dfe3da,#353a33);--acc:#06c755;--acc-ink:#04411d;--warn:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 12px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=text],input[type=password],input:not([type]),select,textarea{min-height:42px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:transparent;width:100%}
+input[type=range]{width:100%;accent-color:var(--acc)}
+header{background:#0b2e17;color:#e9f7ee;padding:20px max(4vw,16px)}
+header h1{margin:0;font-size:clamp(24px,3.4vw,36px);line-height:1.1}
+header p{margin:6px 0 0;color:#b7dcc4;max-width:75ch;font-size:15px}
+.wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding:20px max(4vw,16px);max-width:1340px;margin:0 auto;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:20px}
+.card h2{margin:0 0 10px;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.row>label{font-size:14px;color:var(--mute);min-width:6.5em}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.num{font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.tabs button{flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:8px;max-height:330px;overflow-y:auto}
+.grid button{padding:0;height:118px;overflow:hidden;border-radius:8px;position:relative}
+.grid img{width:100%;height:100%;object-fit:cover;display:block}
+.grid span{position:absolute;left:0;right:0;bottom:0;font-size:11px;background:rgba(0,0,0,.55);color:#fff;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{color:var(--mute);font-size:14px;padding:10px 0}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--mute);font-size:14px}
+.drop.on{border-color:var(--acc);color:var(--ink)}
+.crop{display:flex;gap:12px;align-items:flex-start;margin-top:10px;flex-wrap:wrap}
+.crop canvas{width:150px;border-radius:8px;border:1px solid var(--line);background:#000}
+.crop .f{flex:1 1 220px;display:grid;gap:8px}
+.msg{font-size:14px;padding:8px 10px;border-radius:8px;margin-top:8px;display:none}
+.msg.ok{display:block;background:light-dark(#e3f8ea,#173322)}
+.msg.err{display:block;background:light-dark(#fde8e6,#3b1714);color:light-dark(var(--warn),#ffb4ab)}
+.eds{display:grid;gap:12px}
+.ed{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
+.ed.sel{border-color:var(--acc);box-shadow:0 0 0 2px rgba(6,199,85,.25)}
+.ed .h{display:flex;gap:8px;align-items:center}
+.ed .h b{background:var(--acc);color:#fff;border-radius:99px;min-width:26px;text-align:center;font-size:13px}
+.ed .h span{flex:1;font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed .h button{min-height:34px;font-size:13px;padding:0 10px}
+.ed .im{display:flex;gap:8px;align-items:center}
+.ed .im img{width:44px;height:58px;object-fit:cover;border-radius:6px;background:var(--line)}
+.two{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px}
+.ed label{font-size:13px;color:var(--mute);display:grid;gap:2px}
+.side{position:sticky;top:12px}
+.phone{width:min(100%,360px);margin:0 auto;border-radius:34px;background:#111;padding:12px}
+.scr{border-radius:24px;overflow:hidden;background:#8aa6cf;display:flex;flex-direction:column;height:600px}
+.bar{background:#2a2f3a;color:#fff;padding:10px 14px;font-size:15px;font-weight:500}
+.chat{flex:1;overflow-y:auto;padding:12px 0;display:flex;flex-direction:column;gap:10px}
+.car{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 12px 6px;align-items:stretch}
+.bub{flex:none;scroll-snap-align:start;background:#fff;color:#111;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.bub .ph{width:100%;background:#d9d9d9;display:grid;place-items:center;color:#777;font-size:13px}
+.bub img{display:block;width:100%;object-fit:cover}
+.bub .bd{padding:12px 14px 4px;flex:1}
+.bub .bd b{display:block;font-size:16px;line-height:1.3}
+.bub .bd p{margin:4px 0 0;font-size:13px;color:#666;line-height:1.4}
+.bub .ft{padding:10px 12px 12px}
+.bub .ft div{background:var(--btn);color:#fff;border-radius:8px;min-height:40px;display:grid;place-items:center;font-size:14px}
+pre{background:#101410;color:#d9f2e0;border-radius:10px;padding:12px;font-size:12px;line-height:1.5;max-height:260px;overflow:auto;margin:8px 0 0}
+.cp{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.side{position:static}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>LINE Card Builder</h1>
+  <p>สร้างการ์ด Flex แบบปัดได้ ปรับความสูงรูปได้ เลือกรูปจากคลังใน GitHub หรืออัปรูปใหม่ แล้วก๊อป JSON ไปวางใน Postman</p>
+</header>
+
+<div class="wrap">
+<main>
+  <section class="card">
+    <h2>1. คลังรูป</h2>
+    <div class="tabs" id="folders"><span class="empty">กำลังโหลดโฟลเดอร์…</span></div>
+    <div class="grid" id="gallery"></div>
+    <p class="hint">กดรูปเพื่อใส่ลงในการ์ดที่เลือกอยู่ (การ์ดที่มีกรอบสีเขียวในข้อ 3)</p>
+
+    <h2 style="margin-top:18px">เพิ่มรูปใหม่</h2>
+    <label class="drop" id="drop">ลากรูปมาวางตรงนี้ หรือ <u>เลือกไฟล์</u><input type="file" id="file" accept="image/*" hidden></label>
+    <div class="crop" id="cropBox" hidden>
+      <canvas id="cv" width="1040" height="1387"></canvas>
+      <div class="f">
+        <div class="num" id="cropInfo"></div>
+        <label class="hint">ตำแหน่งครอป (บน ↔ ล่าง / ซ้าย ↔ ขวา)<input type="range" id="cropPos" min="0" max="100" value="50"></label>
+        <label class="hint">ชื่อไฟล์<input id="fname" placeholder="เช่น card1"></label>
+        <label class="hint">โฟลเดอร์ใน GitHub<input id="fdir" placeholder="เช่น dyson-dec"></label>
+        <label class="hint" id="pcWrap">รหัสผ่านทีม<input type="password" id="pc" autocomplete="off"></label>
+        <div class="cp"><button class="pri" id="up">อัปขึ้น GitHub</button><button id="dl">ดาวน์โหลดรูปที่ครอปแล้ว</button></div>
+        <p class="hint" id="upHint"></p>
+      </div>
+    </div>
+    <div class="msg" id="upMsg" role="status"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. ตั้งค่าการ์ด</h2>
+    <div class="row" id="rp"><label>สัดส่วนรูป</label>
+      <button class="pill" data-r="100">1:1</button><button class="pill" data-r="125">4:5</button><button class="pill" data-r="133">3:4</button><button class="pill" data-r="150">2:3</button></div>
+    <div class="row"><label for="rr">ความสูงเอง</label><input id="rr" type="range" min="50" max="150" step="1" style="flex:1"><span class="num" id="rv"></span></div>
+    <div class="row" id="sz"><label>ขนาดการ์ด</label><button class="pill" data-s="kilo">kilo</button><button class="pill" data-s="mega">mega</button><button class="pill" data-s="giga">giga</button></div>
+    <div class="row" id="ly"><label>รูปแบบ</label><button class="pill" data-l="full">รูป + ข้อความ + ปุ่ม</button><button class="pill" data-l="img">รูปอย่างเดียว</button></div>
+    <div class="row"><label for="oa">ชื่อ OA (ตัวอย่าง)</label><input id="oa" style="flex:1"></div>
+    <div class="row"><label for="bc">สีปุ่ม</label><input type="color" id="bc" style="width:56px;height:42px;padding:2px;border-radius:10px;border:1px solid var(--line)"><input id="bcx" style="width:110px"></div>
+    <div class="row"><label for="alt">altText</label><input id="alt" style="flex:1" maxlength="400"></div>
+    <p class="hint">ความสูงรูปตั้งเป็นสัดส่วนกว้าง:สูง สูงได้ไม่เกิน 3 เท่าของความกว้าง ถ้ารูปไม่ตรงสัดส่วน LINE จะครอปตรงกลางให้ (aspectMode: cover)</p>
+  </section>
+
+  <section class="card">
+    <h2>3. การ์ดแต่ละใบ</h2>
+    <div class="eds" id="eds"></div>
+    <div class="cp"><button id="add">+ เพิ่มการ์ด</button><button id="reset">เริ่มใหม่</button></div>
+    <p class="hint">สูงสุด 12 การ์ด ข้อความบนปุ่มไม่ควรเกิน 20 ตัวอักษร งานที่ทำค้างไว้จะจำไว้ในเบราว์เซอร์นี้</p>
+  </section>
+</main>
+
+<aside class="side">
+  <section class="card">
+    <h2>ตัวอย่างในแชท</h2>
+    <div class="phone"><div class="scr"><div class="bar" id="oaBar"></div><div class="chat"><div class="car" id="car"></div></div></div></div>
+  </section>
+  <section class="card">
+    <h2>JSON</h2>
+    <div class="cp">
+      <button class="pri" data-copy="messages">ก๊อป flex_messages</button>
+      <button data-copy="broadcast">ก๊อป Body broadcast</button>
+      <button data-copy="sim">ก๊อปไป Flex Simulator</button>
+    </div>
+    <p class="hint">flex_messages ใช้วางในตัวแปรของ Environment ใน Postman ส่วน Flex Simulator ใช้เช็กหน้าตาที่ developers.line.biz/flex-simulator</p>
+    <pre id="js"></pre>
+    <div class="msg" id="cpMsg" role="status"></div>
+  </section>
+</aside>
+</div>
+
+<script src="config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const OWNER=window.REPO_OWNER||'mangokarnstudio',REPO=window.REPO_NAME||'line-assets',EP=window.UPLOAD_ENDPOINT||'';
+const PAGES=`https://${OWNER}.github.io/${REPO}/`;
+const HIDE=['builder','apps-script','.github'];
+const W={kilo:230,mega:262,giga:296};
+const blank=()=>({img:'',t:'หัวข้อการ์ด',d:'รายละเอียดสั้น ๆ',bl:'ดูเพิ่มเติม',bt:'uri',bv:'https://'});
+const DEF={r:133,size:'mega',lay:'full',oa:'LINE OA (ตัวอย่าง)',color:'#111111',alt:'ข้อความใหม่จากเรา',sel:0,cards:[blank(),blank(),blank()]};
+let S;try{S=JSON.parse(localStorage.getItem('lcb-v1'))||null}catch(_){S=null}
+if(!S||!Array.isArray(S.cards)||!S.cards.length)S=JSON.parse(JSON.stringify(DEF));
+const save=()=>{try{localStorage.setItem('lcb-v1',JSON.stringify(S))}catch(_){}};
+const nice=r=>({100:'1:1',125:'4:5',133:'3:4',150:'2:3'}[r]||`100:${r}`);
+
+/* ---------- gallery ---------- */
+let curDir='';
+async function api(path){const r=await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}`,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error(r.status===403?'GitHub จำกัดการเรียกดูชั่วคราว ลองใหม่ในอีกสักครู่':'โหลดไม่สำเร็จ ('+r.status+')');return r.json();}
+async function loadFolders(){
+  try{
+    const list=(await api('')).filter(x=>x.type==='dir'&&!HIDE.includes(x.name));
+    if(!list.length){$('folders').innerHTML='<span class="empty">ยังไม่มีโฟลเดอร์รูป</span>';return;}
+    $('folders').innerHTML=list.map(x=>`<button class="pill" data-dir="${esc(x.name)}">${esc(x.name)}</button>`).join('');
+    openDir(curDir&&list.some(x=>x.name===curDir)?curDir:list[0].name);
+  }catch(e){$('folders').innerHTML=`<span class="empty">${esc(e.message)}</span>`;}
+}
+async function openDir(d){
+  curDir=d;document.querySelectorAll('#folders .pill').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dir===d));
+  if(!$('fdir').value)$('fdir').value=d;
+  $('gallery').innerHTML='<span class="empty">กำลังโหลด…</span>';
+  try{
+    const files=(await api(encodeURIComponent(d))).filter(x=>x.type==='file'&&/\.(jpe?g|png)$/i.test(x.name));
+    $('gallery').innerHTML=files.length?files.map(f=>{const u=PAGES+f.path.split('/').map(encodeURIComponent).join('/');return `<button data-url="${esc(u)}" title="${esc(f.name)}"><img loading="lazy" src="${esc(u)}" alt=""><span>${esc(f.name)}</span></button>`}).join(''):'<span class="empty">โฟลเดอร์นี้ยังไม่มีรูป</span>';
+  }catch(e){$('gallery').innerHTML=`<span class="empty">${esc(e.message)}</span>`;}
+}
+$('folders').addEventListener('click',e=>{const b=e.target.closest('[data-dir]');if(b)openDir(b.dataset.dir);});
+$('gallery').addEventListener('click',e=>{const b=e.target.closest('[data-url]');if(!b)return;S.cards[S.sel].img=b.dataset.url;all();});
+
+/* ---------- crop + upload ---------- */
+let srcImg=null;
+function drawCrop(){
+  if(!srcImg)return;const cv=$('cv'),H=Math.round(1040*S.r/100);cv.width=1040;cv.height=H;
+  const ctx=cv.getContext('2d'),iw=srcImg.naturalWidth,ih=srcImg.naturalHeight,tr=H/1040,p=$('cropPos').value/100;
+  let sx=0,sy=0,sw=iw,sh=ih;
+  if(ih/iw>tr){sh=iw*tr;sy=(ih-sh)*p}else{sw=ih/tr;sx=(iw-sw)*p}
+  ctx.drawImage(srcImg,sx,sy,sw,sh,0,0,1040,H);
+  $('cropInfo').textContent=`ครอปเป็น 1040 × ${H} px (${nice(S.r)})`;
+}
+function loadFile(f){
+  if(!f||!/^image\//.test(f.type)){msg('upMsg','err','ใช้ได้เฉพาะไฟล์รูปภาพ');return;}
+  const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{srcImg=im;$('cropBox').hidden=false;if(!$('fname').value)$('fname').value=f.name.replace(/\.[^.]+$/,'');drawCrop();};
+  im.onerror=()=>msg('upMsg','err','เปิดรูปนี้ไม่ได้');im.src=u;
+}
+$('file').addEventListener('change',e=>loadFile(e.target.files[0]));
+const dz=$('drop');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('on')}));
+dz.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+$('cropPos').addEventListener('input',drawCrop);
+const safe=s=>String(s||'').toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+$('dl').addEventListener('click',()=>{if(!srcImg)return;const a=document.createElement('a');a.download=(safe($('fname').value)||'card')+'.jpg';a.href=$('cv').toDataURL('image/jpeg',.86);a.click();});
+try{$('pc').value=localStorage.getItem('lcb-pc')||''}catch(_){}
+if(!EP){$('up').disabled=true;$('pcWrap').hidden=true;$('upHint').textContent='ปุ่มอัปขึ้น GitHub ยังไม่เปิดใช้ (ต้องตั้ง Apps Script ก่อน) ระหว่างนี้กดดาวน์โหลด แล้วอัปเองที่หน้า GitHub ได้';}
+$('up').addEventListener('click',async()=>{
+  if(!srcImg||!EP)return;const dir=safe($('fdir').value),name=safe($('fname').value);
+  if(!dir){msg('upMsg','err','ใส่ชื่อโฟลเดอร์ก่อน (ภาษาอังกฤษ ตัวเลข - หรือ _)');return;}
+  const pc=$('pc').value;if(!pc){msg('upMsg','err','ใส่รหัสผ่านทีมก่อน');return;}
+  try{localStorage.setItem('lcb-pc',pc)}catch(_){}
+  const b64=$('cv').toDataURL('image/jpeg',.86).split(',')[1];
+  $('up').disabled=true;$('up').textContent='กำลังอัป…';
+  try{
+    const r=await fetch(EP,{method:'POST',body:JSON.stringify({passcode:pc,folder:dir,filename:name||'card',base64:b64})});
+    const j=await r.json();
+    if(!j.ok)throw new Error(j.error||'อัปไม่สำเร็จ');
+    S.cards[S.sel].img=j.url;all();
+    msg('upMsg','ok','อัปแล้ว: '+j.path+' ใส่ในการ์ดที่เลือกให้แล้ว (GitHub ใช้เวลาประมาณ 1–2 นาทีกว่ารูปจะเปิดได้)');
+    setTimeout(()=>{curDir=dir;loadFolders()},90000);
+  }catch(e){msg('upMsg','err',e.message);}
+  finally{$('up').disabled=false;$('up').textContent='อัปขึ้น GitHub';}
+});
+function msg(id,k,t){const m=$(id);m.className='msg '+k;m.textContent=t;}
+
+/* ---------- builder ---------- */
+function renderCtl(){
+  document.querySelectorAll('#rp .pill').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===S.r));
+  document.querySelectorAll('#sz .pill').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.size));
+  document.querySelectorAll('#ly .pill').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===S.lay));
+  $('rr').value=S.r;$('rv').textContent=nice(S.r);
+  if(document.activeElement!==$('oa'))$('oa').value=S.oa;
+  if(document.activeElement!==$('alt'))$('alt').value=S.alt;
+  $('bc').value=S.color;if(document.activeElement!==$('bcx'))$('bcx').value=S.color;
+}
+function renderEds(){
+  $('eds').innerHTML=S.cards.map((k,i)=>`<div class="ed${i===S.sel?' sel':''}" data-i="${i}">
+   <div class="h"><b>${i+1}</b><span>${esc(k.t)}</span><button data-sel="${i}">${i===S.sel?'เลือกอยู่':'เลือก'}</button><button data-up="${i}"${i?'':' disabled'} aria-label="เลื่อนการ์ด ${i+1} ไปซ้าย">‹</button><button data-del="${i}">ลบ</button></div>
+   <div class="im">${k.img?`<img src="${esc(k.img)}" alt="">`:'<img alt="">'}<input data-k="img" value="${esc(k.img)}" placeholder="กดรูปในคลัง หรือวางลิงก์รูป https://…" aria-label="ลิงก์รูปการ์ด ${i+1}"></div>
+   <label>หัวข้อ<input data-k="t" value="${esc(k.t)}"></label>
+   <label>รายละเอียด<input data-k="d" value="${esc(k.d)}"></label>
+   <label>ข้อความบนปุ่ม<input data-k="bl" maxlength="40" value="${esc(k.bl)}"></label>
+   <div class="two"><select data-k="bt" aria-label="ประเภทปุ่มการ์ด ${i+1}"><option value="uri"${k.bt==='uri'?' selected':''}>เปิดลิงก์</option><option value="message"${k.bt==='message'?' selected':''}>ส่งข้อความ</option></select><input data-k="bv" value="${esc(k.bv)}" aria-label="ลิงก์หรือข้อความของการ์ด ${i+1}"></div>
+  </div>`).join('');
+  $('add').disabled=S.cards.length>=12;
+}
+function renderPhone(){
+  $('oaBar').textContent=S.oa;const w=W[S.size],car=$('car'),sl=car.scrollLeft;
+  car.style.setProperty('--btn',S.color);
+  car.innerHTML=S.cards.map(k=>{const im=k.img?`<img src="${esc(k.img)}" alt="" style="aspect-ratio:100/${S.r}">`:`<div class="ph" style="aspect-ratio:100/${S.r}">ยังไม่มีรูป</div>`;
+    return `<div class="bub" style="width:${w}px">${im}${S.lay==='img'?'':`<div class="bd"><b>${esc(k.t)}</b><p>${esc(k.d)}</p></div><div class="ft"><div>${esc(k.bl)}</div></div>`}</div>`}).join('');
+  car.scrollLeft=sl;
+}
+const act=k=>k.bt==='uri'?{type:'uri',label:k.bl,uri:k.bv}:{type:'message',label:k.bl,text:k.bv};
+function contents(){return{type:'carousel',contents:S.cards.map(k=>{
+  const hero={type:'image',url:k.img||'https://example.com/image.jpg',size:'full',aspectRatio:`100:${S.r}`,aspectMode:'cover'};
+  if(S.lay==='img'){hero.action=act(k);return{type:'bubble',size:S.size,hero};}
+  return{type:'bubble',size:S.size,hero,
+    body:{type:'box',layout:'vertical',spacing:'sm',contents:[{type:'text',text:k.t||' ',weight:'bold',size:'lg',wrap:true},{type:'text',text:k.d||' ',size:'sm',color:'#666666',wrap:true}]},
+    footer:{type:'box',layout:'vertical',contents:[{type:'button',style:'primary',color:S.color,action:act(k)}]}};})};}
+const messages=()=>[{type:'flex',altText:S.alt||'ข้อความใหม่',contents:contents()}];
+function problems(){const p=[];S.cards.forEach((k,i)=>{if(!/^https:\/\//.test(k.img))p.push(`การ์ด ${i+1} ยังไม่มีรูป`);if(S.lay!=='img'&&!k.bl)p.push(`การ์ด ${i+1} ไม่มีข้อความบนปุ่ม`);if(k.bt==='uri'&&!/^https?:\/\/.+\..+/.test(k.bv))p.push(`การ์ด ${i+1} ลิงก์ไม่ถูกต้อง`);if((k.bl||'').length>40)p.push(`การ์ด ${i+1} ข้อความบนปุ่มยาวเกิน 40 ตัว`);});return p;}
+function renderOut(){const p=problems();$('js').textContent=(p.length?'// ⚠️ '+p.join(' / ')+'\n':'')+JSON.stringify(messages(),null,2);}
+function all(){renderCtl();renderEds();renderPhone();renderOut();save();}
+const soft=()=>{renderPhone();renderOut();save();};
+
+$('rp').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){S.r=+b.dataset.r;all();drawCrop();}});
+$('rr').addEventListener('input',e=>{S.r=+e.target.value;renderCtl();soft();drawCrop();});
+$('sz').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){S.size=b.dataset.s;all();}});
+$('ly').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){S.lay=b.dataset.l;all();}});
+$('oa').addEventListener('input',e=>{S.oa=e.target.value;soft();});
+$('alt').addEventListener('input',e=>{S.alt=e.target.value;soft();});
+$('bc').addEventListener('input',e=>{S.color=e.target.value.toUpperCase();$('bcx').value=S.color;soft();});
+$('bcx').addEventListener('input',e=>{if(/^#[0-9a-fA-F]{6}$/.test(e.target.value)){S.color=e.target.value.toUpperCase();$('bc').value=S.color;soft();}});
+$('eds').addEventListener('input',e=>{const r=e.target.closest('.ed'),k=e.target.dataset.k;if(!r||!k)return;const i=+r.dataset.i;S.cards[i][k]=e.target.value;if(k==='t')r.querySelector('.h span').textContent=e.target.value;if(k==='img'){const im=r.querySelector('.im img');im.src=e.target.value;}soft();});
+$('eds').addEventListener('focusin',e=>{const r=e.target.closest('.ed');if(r&&+r.dataset.i!==S.sel){S.sel=+r.dataset.i;document.querySelectorAll('.ed').forEach(x=>{const on=+x.dataset.i===S.sel;x.classList.toggle('sel',on);x.querySelector('[data-sel]').textContent=on?'เลือกอยู่':'เลือก';});save();}});
+$('eds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.sel){S.sel=+b.dataset.sel;all();}
+  else if(b.dataset.del){if(S.cards.length>1){S.cards.splice(+b.dataset.del,1);S.sel=Math.min(S.sel,S.cards.length-1);all();}}
+  else if(b.dataset.up){const i=+b.dataset.up;[S.cards[i-1],S.cards[i]]=[S.cards[i],S.cards[i-1]];all();}});
+$('add').addEventListener('click',()=>{if(S.cards.length<12){S.cards.push(blank());S.sel=S.cards.length-1;all();}});
+$('reset').addEventListener('click',()=>{if($('reset').dataset.c){S=JSON.parse(JSON.stringify(DEF));delete $('reset').dataset.c;$('reset').textContent='เริ่มใหม่';all();}else{$('reset').dataset.c='1';$('reset').textContent='กดอีกครั้งเพื่อล้างทั้งหมด';setTimeout(()=>{delete $('reset').dataset.c;$('reset').textContent='เริ่มใหม่'},3000);}});
+
+document.querySelector('[data-copy="messages"]').closest('.cp').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-copy]');if(!b)return;const k=b.dataset.copy;
+  const txt=k==='messages'?JSON.stringify(messages()):k==='broadcast'?JSON.stringify({messages:messages()},null,2):JSON.stringify(contents(),null,2);
+  try{await navigator.clipboard.writeText(txt);const p=problems();msg('cpMsg',p.length?'err':'ok',p.length?'ก๊อปแล้ว แต่ยังมีจุดต้องแก้: '+p.join(' / '):'ก๊อปแล้ว');}catch(_){msg('cpMsg','err','ก๊อปไม่ได้ ให้เลือกข้อความในกล่อง JSON เอง');}
+});
+
+all();loadFolders();
+}
+</script>
+</body>
+</html>
