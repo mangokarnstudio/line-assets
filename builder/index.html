@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -89,36 +89,37 @@ pre{background:#101410;color:#d9f2e0;border-radius:10px;padding:12px;font-size:1
 <body>
 <header>
   <h1>LINE Card Builder</h1>
-  <p>สร้างการ์ด Flex แบบปัดได้ ปรับความสูงรูปได้ เลือกรูปจากคลังใน GitHub หรืออัปรูปใหม่ แล้วก๊อป JSON ไปวางใน Postman งานทุกชิ้นเก็บไว้ในเบราว์เซอร์ของแต่ละคน คนอื่นจะเห็นงานก็ต่อเมื่อกดแชร์ลิงก์ให้</p>
+  <p>Build swipeable Flex cards with adjustable image height. Pick images from the GitHub library or upload new ones, then copy the JSON into Postman. Your work is saved in this browser only; others see it only when you share a link.</p>
 </header>
 
 <div class="pbar">
-  <label for="proj">งาน</label><select id="proj"></select>
-  <button id="pNew">+ งานใหม่</button><button id="pRen">เปลี่ยนชื่อ</button><button id="pDup">ทำสำเนา</button><button id="pDel">ลบงานนี้</button>
-  <button class="pri" id="pShare">แชร์ลิงก์</button>
+  <label for="proj">Project</label><select id="proj"></select>
+  <button id="pNew">+ New project</button><button id="pRen">Rename</button><button id="pDup">Duplicate</button><button id="pDel">Delete project</button>
+  <button class="pri" id="pShare">Share link</button>
 </div>
-<div class="share" id="shareBox" hidden><input id="shareUrl" readonly aria-label="ลิงก์แชร์"><button id="shareCopy">ก๊อปลิงก์</button></div>
+<div class="share" id="shareBox" hidden><input id="shareUrl" readonly aria-label="Share link"><button id="shareCopy">Copy link</button></div>
 <div class="banner" id="banner" hidden></div>
 
 <div class="wrap">
 <main>
   <section class="card">
-    <h2>1. คลังรูป</h2>
-    <div class="tabs" id="folders"><span class="empty">กำลังโหลดโฟลเดอร์…</span></div>
+    <h2>1. Image library</h2>
+    <div class="tabs" id="folders"><span class="empty">Loading folders…</span></div>
     <div class="grid" id="gallery"></div>
-    <p class="hint">กดรูปเพื่อใส่ลงในการ์ดที่เลือกอยู่ (การ์ดที่มีกรอบสีเขียวในข้อ 3)</p>
+    <p class="hint">Click an image to put it in the selected card (the one with the green border in step 3).</p>
 
-    <h2 style="margin-top:18px">เพิ่มรูปใหม่</h2>
-    <label class="drop" id="drop">ลากรูปมาวางตรงนี้ หรือ <u>เลือกไฟล์</u><input type="file" id="file" accept="image/*" hidden></label>
+    <h2 style="margin-top:18px">Add a new image</h2>
+    <label class="drop" id="drop">Drop an image here or <u>choose a file</u><input type="file" id="file" accept="image/*" hidden></label>
     <div class="crop" id="cropBox" hidden>
       <canvas id="cv" width="1040" height="1387"></canvas>
       <div class="f">
         <div class="num" id="cropInfo"></div>
-        <label class="hint">ตำแหน่งครอป (บน ↔ ล่าง / ซ้าย ↔ ขวา)<input type="range" id="cropPos" min="0" max="100" value="50"></label>
-        <label class="hint">ชื่อไฟล์<input id="fname" placeholder="เช่น card1"></label>
-        <label class="hint">โฟลเดอร์ใน GitHub<input id="fdir" placeholder="เช่น dyson-dec"></label>
-        <label class="hint" id="pcWrap">รหัสผ่านทีม<input type="password" id="pc" autocomplete="off"></label>
-        <div class="cp"><button class="pri" id="up">อัปขึ้น GitHub</button><button id="dl">ดาวน์โหลดรูปที่ครอปแล้ว</button></div>
+        <label class="hint">Crop position (top ↔ bottom / left ↔ right) <span class="cnt" id="cropPosV">50%</span><input type="range" id="cropPos" min="0" max="100" value="50"></label>
+        <div class="cp" style="margin-top:0"><button id="cropReset">Reset position</button></div>
+        <label class="hint">File name<input id="fname" placeholder="e.g. card1"></label>
+        <label class="hint">GitHub folder<input id="fdir" placeholder="e.g. dyson-dec"></label>
+        <label class="hint" id="pcWrap">Team passcode<input type="password" id="pc" autocomplete="off"></label>
+        <div class="cp"><button class="pri" id="up">Upload to GitHub</button><button id="dl">Download cropped image</button></div>
         <p class="hint" id="upHint"></p>
       </div>
     </div>
@@ -126,40 +127,40 @@ pre{background:#101410;color:#d9f2e0;border-radius:10px;padding:12px;font-size:1
   </section>
 
   <section class="card">
-    <h2>2. ตั้งค่าการ์ด</h2>
-    <div class="row" id="rp"><label>สัดส่วนรูป</label>
+    <h2>2. Card settings</h2>
+    <div class="row" id="rp"><label>Image ratio</label>
       <button class="pill" data-r="100">1:1</button><button class="pill" data-r="125">4:5</button><button class="pill" data-r="133">3:4</button><button class="pill" data-r="150">2:3</button></div>
-    <div class="row"><label for="rr">ความสูงเอง</label><input id="rr" type="range" min="50" max="150" step="1" style="flex:1"><span class="num" id="rv"></span></div>
-    <div class="row" id="sz"><label>ขนาดการ์ด</label><button class="pill" data-s="kilo">kilo</button><button class="pill" data-s="mega">mega</button><button class="pill" data-s="giga">giga</button></div>
-    <div class="row" id="ly"><label>รูปแบบ</label><button class="pill" data-l="full">รูป + ข้อความ + ปุ่ม</button><button class="pill" data-l="img">รูปอย่างเดียว</button></div>
-    <div class="row"><label for="oa">ชื่อ OA (ตัวอย่าง)</label><input id="oa" style="flex:1"></div>
-    <div class="row"><label for="bc">สีปุ่ม</label><input type="color" id="bc" style="width:56px;height:42px;padding:2px;border-radius:10px;border:1px solid var(--line)"><input id="bcx" style="width:110px"></div>
+    <div class="row"><label for="rr">Custom height</label><input id="rr" type="range" min="50" max="150" step="1" style="flex:1"><span class="num" id="rv"></span></div>
+    <div class="row" id="sz"><label>Card size</label><button class="pill" data-s="kilo">kilo</button><button class="pill" data-s="mega">mega</button><button class="pill" data-s="giga">giga</button></div>
+    <div class="row" id="ly"><label>Layout</label><button class="pill" data-l="full">Image + text + button</button><button class="pill" data-l="img">Image only</button></div>
+    <div class="row"><label for="oa">OA name (preview)</label><input id="oa" style="flex:1"></div>
+    <div class="row"><label for="bc">Button color</label><input type="color" id="bc" style="width:56px;height:42px;padding:2px;border-radius:10px;border:1px solid var(--line)"><input id="bcx" style="width:110px"></div>
     <div class="row"><label for="alt">Header Chat List (altText)</label><input id="alt" style="flex:1" maxlength="400"><span class="cnt" id="altCnt"></span></div>
-    <p class="hint">ข้อความที่โชว์ในแจ้งเตือนและในรายการแชท ก่อนกดเข้ามาดูการ์ด ใส่ใจความสำคัญไว้ต้นประโยค เพราะรายการแชทโชว์แค่ช่วงแรก</p>
-    <p class="hint">ความสูงรูปตั้งเป็นสัดส่วนกว้าง:สูง สูงได้ไม่เกิน 3 เท่าของความกว้าง ถ้ารูปไม่ตรงสัดส่วน LINE จะครอปตรงกลางให้ (aspectMode: cover)</p>
+    <p class="hint">Shown in notifications and the chat list before the card is opened. Put the key message first, as the chat list only shows the beginning.</p>
+    <p class="hint">Image height is set as width:height, up to 3× the width. If an image doesn't match the ratio, LINE crops it from the center (aspectMode: cover).</p>
   </section>
 
   <section class="card">
-    <h2>3. การ์ดแต่ละใบ</h2>
+    <h2>3. Cards</h2>
     <div class="eds" id="eds"></div>
-    <div class="cp"><button id="add">+ เพิ่มการ์ด</button><button id="reset">เริ่มใหม่</button></div>
-    <p class="hint">สูงสุด 12 การ์ด ข้อความบนปุ่มไม่ควรเกิน 20 ตัวอักษร งานที่ทำค้างไว้จะจำไว้ในเบราว์เซอร์นี้</p>
+    <div class="cp"><button id="add">+ Add card</button><button id="reset">Start over</button></div>
+    <p class="hint">Up to 12 cards. Keep button labels under 20 characters. Work in progress is saved in this browser.</p>
   </section>
 </main>
 
 <aside class="side">
   <section class="card">
-    <h2>ตัวอย่างในแชท</h2>
+    <h2>Chat preview</h2>
     <div class="phone"><div class="scr"><div class="bar" id="oaBar"></div><div class="chat"><div class="car" id="car"></div></div></div></div>
   </section>
   <section class="card">
     <h2>JSON</h2>
     <div class="cp">
-      <button class="pri" data-copy="messages">ก๊อป flex_messages</button>
-      <button data-copy="broadcast">ก๊อป Body broadcast</button>
-      <button data-copy="sim">ก๊อปไป Flex Simulator</button>
+      <button class="pri" data-copy="messages">Copy flex_messages</button>
+      <button data-copy="broadcast">Copy broadcast body</button>
+      <button data-copy="sim">Copy for Flex Simulator</button>
     </div>
-    <p class="hint">flex_messages ใช้วางในตัวแปรของ Environment ใน Postman ส่วน Flex Simulator ใช้เช็กหน้าตาที่ developers.line.biz/flex-simulator</p>
+    <p class="hint">Paste flex_messages into the Postman environment variable. Use the Flex Simulator copy to check the design at developers.line.biz/flex-simulator.</p>
     <pre id="js"></pre>
     <div class="msg" id="cpMsg" role="status"></div>
   </section>
@@ -175,8 +176,8 @@ const OWNER=window.REPO_OWNER||'mangokarnstudio',REPO=window.REPO_NAME||'line-as
 const PAGES=`https://${OWNER}.github.io/${REPO}/`;
 const HIDE=['builder','apps-script','.github'];
 const W={kilo:230,mega:262,giga:296};
-const blank=()=>({img:'',cx:50,t:'หัวข้อการ์ด',d:'รายละเอียดสั้น ๆ',bl:'ดูเพิ่มเติม',bt:'uri',bv:'https://'});
-const DEF={r:133,size:'mega',lay:'full',oa:'LINE OA (ตัวอย่าง)',color:'#111111',alt:'ข้อความใหม่จากเรา',sel:0,cards:[blank(),blank(),blank()]};
+const blank=()=>({img:'',cx:50,t:'Card title',d:'Short description',bl:'Learn more',bt:'uri',bv:'https://'});
+const DEF={r:133,size:'mega',lay:'full',oa:'LINE OA (preview)',color:'#111111',alt:'New message from us',sel:0,cards:[blank(),blank(),blank()]};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function cleanData(d){
   if(!d||typeof d!=='object')return null;const str=(v,n)=>String(v??'').slice(0,n);
@@ -187,7 +188,7 @@ function cleanData(d){
 let ST;try{ST=JSON.parse(localStorage.getItem('lcb-store'))}catch(_){ST=null}
 if(!ST||!ST.projects||!ST.projects[ST.cur]){
   let old=null;try{old=JSON.parse(localStorage.getItem('lcb-v1'))}catch(_){}
-  ST={cur:'p1',projects:{p1:{name:'งานแรก',data:cleanData(old)||clone(DEF)}}};
+  ST={cur:'p1',projects:{p1:{name:'My first project',data:cleanData(old)||clone(DEF)}}};
 }
 let S=cleanData(ST.projects[ST.cur].data)||clone(DEF);S.sel=Math.min(+ST.projects[ST.cur].data.sel||0,S.cards.length-1);
 const save=()=>{ST.projects[ST.cur].data=S;try{localStorage.setItem('lcb-store',JSON.stringify(ST))}catch(_){}};
@@ -195,11 +196,11 @@ const nice=r=>({100:'1:1',125:'4:5',133:'3:4',150:'2:3'}[r]||`100:${r}`);
 
 /* ---------- gallery ---------- */
 let curDir='';
-async function api(path){const r=await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}`,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error(r.status===403?'GitHub จำกัดการเรียกดูชั่วคราว ลองใหม่ในอีกสักครู่':'โหลดไม่สำเร็จ ('+r.status+')');return r.json();}
+async function api(path){const r=await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}`,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error(r.status===403?'GitHub rate limit reached. Try again in a moment.':'Could not load ('+r.status+')');return r.json();}
 async function loadFolders(){
   try{
     const list=(await api('')).filter(x=>x.type==='dir'&&!HIDE.includes(x.name));
-    if(!list.length){$('folders').innerHTML='<span class="empty">ยังไม่มีโฟลเดอร์รูป</span>';return;}
+    if(!list.length){$('folders').innerHTML='<span class="empty">No image folders yet</span>';return;}
     $('folders').innerHTML=list.map(x=>`<button class="pill" data-dir="${esc(x.name)}">${esc(x.name)}</button>`).join('');
     openDir(curDir&&list.some(x=>x.name===curDir)?curDir:list[0].name);
   }catch(e){$('folders').innerHTML=`<span class="empty">${esc(e.message)}</span>`;}
@@ -207,10 +208,10 @@ async function loadFolders(){
 async function openDir(d){
   curDir=d;document.querySelectorAll('#folders .pill').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dir===d));
   if(!$('fdir').value)$('fdir').value=d;
-  $('gallery').innerHTML='<span class="empty">กำลังโหลด…</span>';
+  $('gallery').innerHTML='<span class="empty">Loading…</span>';
   try{
     const files=(await api(encodeURIComponent(d))).filter(x=>x.type==='file'&&/\.(jpe?g|png)$/i.test(x.name));
-    $('gallery').innerHTML=files.length?files.map(f=>{const u=PAGES+f.path.split('/').map(encodeURIComponent).join('/');return `<button data-url="${esc(u)}" title="${esc(f.name)}"><img loading="lazy" src="${esc(u)}" alt=""><span>${esc(f.name)}</span></button>`}).join(''):'<span class="empty">โฟลเดอร์นี้ยังไม่มีรูป</span>';
+    $('gallery').innerHTML=files.length?files.map(f=>{const u=PAGES+f.path.split('/').map(encodeURIComponent).join('/');return `<button data-url="${esc(u)}" title="${esc(f.name)}"><img loading="lazy" src="${esc(u)}" alt=""><span>${esc(f.name)}</span></button>`}).join(''):'<span class="empty">This folder has no images yet</span>';
   }catch(e){$('gallery').innerHTML=`<span class="empty">${esc(e.message)}</span>`;}
 }
 $('folders').addEventListener('click',e=>{const b=e.target.closest('[data-dir]');if(b)openDir(b.dataset.dir);});
@@ -224,41 +225,44 @@ function drawCrop(){
   let sx=0,sy=0,sw=iw,sh=ih;
   if(ih/iw>tr){sh=iw*tr;sy=(ih-sh)*p}else{sw=ih/tr;sx=(iw-sw)*p}
   ctx.drawImage(srcImg,sx,sy,sw,sh,0,0,1040,H);
-  $('cropInfo').textContent=`ครอปเป็น 1040 × ${H} px (${nice(S.r)})`;
+  $('cropInfo').textContent=`Cropped to 1040 × ${H} px (${nice(S.r)})`;
 }
 function loadFile(f){
-  if(!f||!/^image\//.test(f.type)){msg('upMsg','err','ใช้ได้เฉพาะไฟล์รูปภาพ');return;}
+  if(!f||!/^image\//.test(f.type)){msg('upMsg','err','Please use an image file');return;}
   const u=URL.createObjectURL(f),im=new Image();
-  im.onload=()=>{srcImg=im;$('cropBox').hidden=false;if(!$('fname').value)$('fname').value=f.name.replace(/\.[^.]+$/,'');drawCrop();};
-  im.onerror=()=>msg('upMsg','err','เปิดรูปนี้ไม่ได้');im.src=u;
+  im.onload=()=>{srcImg=im;$('cropBox').hidden=false;$('cropPos').value=50;$('cropPosV').textContent='50%';if(!$('fname').value)$('fname').value=f.name.replace(/\.[^.]+$/,'');drawCrop();};
+  im.onerror=()=>msg('upMsg','err','Could not open this image');im.src=u;
 }
 $('file').addEventListener('change',e=>loadFile(e.target.files[0]));
 const dz=$('drop');
 ['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));
 ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('on')}));
 dz.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
-$('cropPos').addEventListener('input',drawCrop);
+$('cropPos').addEventListener('input',()=>{$('cropPosV').textContent=$('cropPos').value+'%';drawCrop();});
+$('cropReset').addEventListener('click',()=>{$('cropPos').value=50;$('cropPosV').textContent='50%';drawCrop();});
 const safe=s=>String(s||'').toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
 $('dl').addEventListener('click',()=>{if(!srcImg)return;const a=document.createElement('a');a.download=(safe($('fname').value)||'card')+'.jpg';a.href=$('cv').toDataURL('image/jpeg',.86);a.click();});
 try{$('pc').value=localStorage.getItem('lcb-pc')||''}catch(_){}
-if(!EP){$('up').disabled=true;$('pcWrap').hidden=true;$('upHint').textContent='ปุ่มอัปขึ้น GitHub ยังไม่เปิดใช้ (ต้องตั้ง Apps Script ก่อน) ระหว่างนี้กดดาวน์โหลด แล้วอัปเองที่หน้า GitHub ได้';}
+if(!EP){$('up').disabled=true;$('pcWrap').hidden=true;$('upHint').textContent='Upload to GitHub is not set up yet. For now, download the image and upload it on GitHub yourself.';}
 $('up').addEventListener('click',async()=>{
   if(!srcImg||!EP)return;const dir=safe($('fdir').value),name=safe($('fname').value);
-  if(!dir){msg('upMsg','err','ใส่ชื่อโฟลเดอร์ก่อน (ภาษาอังกฤษ ตัวเลข - หรือ _)');return;}
-  const pc=$('pc').value;if(!pc){msg('upMsg','err','ใส่รหัสผ่านทีมก่อน');return;}
+  if(!dir){msg('upMsg','err','Enter a folder name first (letters, numbers, - or _)');return;}
+  const pc=$('pc').value;if(!pc){msg('upMsg','err','Enter the team passcode first');return;}
   try{localStorage.setItem('lcb-pc',pc)}catch(_){}
   const b64=$('cv').toDataURL('image/jpeg',.86).split(',')[1];
-  $('up').disabled=true;$('up').textContent='กำลังอัป…';
+  $('up').disabled=true;$('up').textContent='Uploading…';
   try{
     const r=await fetch(EP,{method:'POST',body:JSON.stringify({passcode:pc,folder:dir,filename:name||'card',base64:b64})});
     const j=await r.json();
-    if(!j.ok)throw new Error(j.error||'อัปไม่สำเร็จ');
+    if(!j.ok)throw new Error(trErr(j.error));
     S.cards[S.sel].img=j.url;all();
-    msg('upMsg','ok','อัปแล้ว: '+j.path+' ใส่ในการ์ดที่เลือกให้แล้ว (GitHub ใช้เวลาประมาณ 1–2 นาทีกว่ารูปจะเปิดได้)');
+    msg('upMsg','ok','Uploaded: '+j.path+' and added to the selected card (GitHub takes about 1–2 minutes before the image opens)');
     setTimeout(()=>{curDir=dir;loadFolders()},90000);
   }catch(e){msg('upMsg','err',e.message);}
-  finally{$('up').disabled=false;$('up').textContent='อัปขึ้น GitHub';}
+  finally{$('up').disabled=false;$('up').textContent='Upload to GitHub';}
 });
+const SERVER_ERR={'รหัสผ่านทีมไม่ถูกต้อง':'Wrong team passcode','ยังตั้งค่า Script Properties ไม่ครบ':'Uploader is not fully set up (Script Properties)','ใช้ชื่อโฟลเดอร์นี้ไม่ได้':'This folder name is not allowed','ไฟล์ไม่ถูกต้อง':'Invalid file','รูปใหญ่เกิน 3 MB':'Image is larger than 3 MB','รับเฉพาะไฟล์ JPG':'Only JPG files are accepted'};
+const trErr=e=>{e=String(e||'Upload failed');if(SERVER_ERR[e])return SERVER_ERR[e];return e.replace('GitHub ตอบกลับ','GitHub returned').replace('เกิดข้อผิดพลาด:','Error:');};
 function msg(id,k,t){const m=$(id);m.className='msg '+k;m.textContent=t;}
 
 /* ---------- builder ---------- */
@@ -272,18 +276,18 @@ function renderCtl(){
   $('bc').value=S.color;if(document.activeElement!==$('bcx'))$('bcx').value=S.color;
   cnt($('altCnt'),S.alt,400);
 }
-function cnt(el,v,max){const left=max-[...String(v||'')].length;el.textContent=`พิมพ์ได้อีก ${left} / ${max}`;el.classList.toggle('low',left<=Math.round(max*.1));}
+function cnt(el,v,max){const left=max-[...String(v||'')].length;el.textContent=`${left} / ${max} characters left`;el.classList.toggle('low',left<=Math.round(max*.1));}
 function renderEds(){
   $('eds').innerHTML=S.cards.map((k,i)=>`<div class="ed${i===S.sel?' sel':''}" data-i="${i}">
-   <div class="h"><b>${i+1}</b><span>${esc(k.t)}</span><button data-sel="${i}">${i===S.sel?'เลือกอยู่':'เลือก'}</button><button data-up="${i}"${i?'':' disabled'} aria-label="เลื่อนการ์ด ${i+1} ไปซ้าย">‹</button><button data-del="${i}">ลบ</button></div>
-   <div class="im">${k.img?`<img src="${esc(k.img)}" alt="">`:'<img alt="">'}<input data-k="img" value="${esc(k.img)}" placeholder="กดรูปในคลัง หรือวางลิงก์รูป https://…" aria-label="ลิงก์รูปการ์ด ${i+1}"></div>
-   ${k.img?`<div class="cropRow"><label>ตำแหน่งครอปรูป (บน ↔ ล่าง / ซ้าย ↔ ขวา) <span class="cnt" data-cxv>${k.cx}%</span><input type="range" data-k="cx" min="0" max="100" value="${k.cx}"></label>
-     <span class="warn" data-cxw${k.cx===50?' hidden':''}>LINE ครอปตรงกลางเสมอ ต้องกดสร้างรูปที่ครอปแล้ว การ์ดจริงถึงจะตรงกับตัวอย่าง</span>
-     <div class="cp"><button data-crop="${i}">${EP?'อัปรูปที่ครอปแล้วขึ้น GitHub':'ดาวน์โหลดรูปที่ครอปแล้ว'}</button><button data-cxr="${i}">กลับไปตรงกลาง</button></div></div>`:''}
-   <label>หัวข้อ<input data-k="t" value="${esc(k.t)}"></label>
-   <label>รายละเอียด<input data-k="d" value="${esc(k.d)}"></label>
-   <label>ข้อความบนปุ่ม (แนะนำไม่เกิน 20 ตัว) <span class="cnt" data-cnt="bl"></span><input data-k="bl" maxlength="40" value="${esc(k.bl)}"></label>
-   <div class="two"><select data-k="bt" aria-label="ประเภทปุ่มการ์ด ${i+1}"><option value="uri"${k.bt==='uri'?' selected':''}>เปิดลิงก์</option><option value="message"${k.bt==='message'?' selected':''}>ส่งข้อความ</option></select><input data-k="bv" value="${esc(k.bv)}" aria-label="ลิงก์หรือข้อความของการ์ด ${i+1}"></div>
+   <div class="h"><b>${i+1}</b><span>${esc(k.t)}</span><button data-sel="${i}">${i===S.sel?'Selected':'Select'}</button><button data-up="${i}"${i?'':' disabled'} aria-label="Move card ${i+1} left">‹</button><button data-del="${i}">Delete</button></div>
+   <div class="im">${k.img?`<img src="${esc(k.img)}" alt="">`:'<img alt="">'}<input data-k="img" value="${esc(k.img)}" placeholder="Pick from the library or paste an image link https://…" aria-label="Image link for card ${i+1}"></div>
+   ${k.img?`<div class="cropRow"><label>Crop position (top ↔ bottom / left ↔ right) <span class="cnt" data-cxv>${k.cx}%</span><input type="range" data-k="cx" min="0" max="100" value="${k.cx}"></label>
+     <span class="warn" data-cxw${k.cx===50?' hidden':''}>LINE always crops from the center. Save a cropped image so the real card matches the preview.</span>
+     <div class="cp"><button data-crop="${i}">${EP?'Upload cropped image to GitHub':'Download cropped image'}</button><button data-cxr="${i}">Reset position</button></div></div>`:''}
+   <label>Title<input data-k="t" value="${esc(k.t)}"></label>
+   <label>Description<input data-k="d" value="${esc(k.d)}"></label>
+   <label>Button label (20 characters or fewer recommended) <span class="cnt" data-cnt="bl"></span><input data-k="bl" maxlength="40" value="${esc(k.bl)}"></label>
+   <div class="two"><select data-k="bt" aria-label="Button type for card ${i+1}"><option value="uri"${k.bt==='uri'?' selected':''}>Open link</option><option value="message"${k.bt==='message'?' selected':''}>Send message</option></select><input data-k="bv" value="${esc(k.bv)}" aria-label="Link or message for card ${i+1}"></div>
   </div>`).join('');
   $('add').disabled=S.cards.length>=12;
   document.querySelectorAll('.ed').forEach(r=>cnt(r.querySelector('[data-cnt="bl"]'),S.cards[+r.dataset.i].bl,40));
@@ -291,7 +295,7 @@ function renderEds(){
 function renderPhone(){
   $('oaBar').textContent=S.oa;const w=W[S.size],car=$('car'),sl=car.scrollLeft;
   car.style.setProperty('--btn',S.color);
-  car.innerHTML=S.cards.map(k=>{const im=k.img?`<img src="${esc(k.img)}" alt="" style="aspect-ratio:100/${S.r};object-position:${k.cx}% ${k.cx}%">`:`<div class="ph" style="aspect-ratio:100/${S.r}">ยังไม่มีรูป</div>`;
+  car.innerHTML=S.cards.map(k=>{const im=k.img?`<img src="${esc(k.img)}" alt="" style="aspect-ratio:100/${S.r};object-position:${k.cx}% ${k.cx}%">`:`<div class="ph" style="aspect-ratio:100/${S.r}">No image yet</div>`;
     return `<div class="bub" style="width:${w}px">${im}${S.lay==='img'?'':`<div class="bd"><b>${esc(k.t)}</b><p>${esc(k.d)}</p></div><div class="ft"><div>${esc(k.bl)}</div></div>`}</div>`}).join('');
   car.scrollLeft=sl;
 }
@@ -302,8 +306,8 @@ function contents(){return{type:'carousel',contents:S.cards.map(k=>{
   return{type:'bubble',size:S.size,hero,
     body:{type:'box',layout:'vertical',spacing:'sm',contents:[{type:'text',text:k.t||' ',weight:'bold',size:'lg',wrap:true},{type:'text',text:k.d||' ',size:'sm',color:'#666666',wrap:true}]},
     footer:{type:'box',layout:'vertical',contents:[{type:'button',style:'primary',color:S.color,action:act(k)}]}};})};}
-const messages=()=>[{type:'flex',altText:S.alt||'ข้อความใหม่',contents:contents()}];
-function problems(){const p=[];S.cards.forEach((k,i)=>{if(!/^https:\/\//.test(k.img))p.push(`การ์ด ${i+1} ยังไม่มีรูป`);if(S.lay!=='img'&&!k.bl)p.push(`การ์ด ${i+1} ไม่มีข้อความบนปุ่ม`);if(k.bt==='uri'&&!/^https?:\/\/.+\..+/.test(k.bv))p.push(`การ์ด ${i+1} ลิงก์ไม่ถูกต้อง`);if(k.img&&k.cx!==50)p.push(`การ์ด ${i+1} เลื่อนตำแหน่งครอปแล้วแต่ยังไม่ได้สร้างรูปที่ครอปใหม่`);if((k.bl||'').length>40)p.push(`การ์ด ${i+1} ข้อความบนปุ่มยาวเกิน 40 ตัว`);});return p;}
+const messages=()=>[{type:'flex',altText:S.alt||'New message',contents:contents()}];
+function problems(){const p=[];S.cards.forEach((k,i)=>{if(!/^https:\/\//.test(k.img))p.push(`Card ${i+1} has no image`);if(S.lay!=='img'&&!k.bl)p.push(`Card ${i+1} has no button label`);if(k.bt==='uri'&&!/^https?:\/\/.+\..+/.test(k.bv))p.push(`Card ${i+1} link is not valid`);if(k.img&&k.cx!==50)p.push(`Card ${i+1} crop position changed but no cropped image saved yet`);if((k.bl||'').length>40)p.push(`Card ${i+1} button label is over 40 characters`);});return p;}
 function renderOut(){const p=problems();$('js').textContent=(p.length?'// ⚠️ '+p.join(' / ')+'\n':'')+JSON.stringify(messages(),null,2);}
 function all(){renderCtl();renderEds();renderPhone();renderOut();save();}
 const soft=()=>{renderPhone();renderOut();save();};
@@ -319,7 +323,7 @@ $('bcx').addEventListener('input',e=>{if(/^#[0-9a-fA-F]{6}$/.test(e.target.value
 $('eds').addEventListener('input',e=>{const r=e.target.closest('.ed'),k=e.target.dataset.k;if(!r||!k)return;const i=+r.dataset.i;
   if(k==='cx'){const v=+e.target.value;S.cards[i].cx=v;r.querySelector('[data-cxv]').textContent=v+'%';r.querySelector('[data-cxw]').hidden=v===50;soft();return;}
   S.cards[i][k]=e.target.value;if(k==='t')r.querySelector('.h span').textContent=e.target.value;if(k==='img'){const im=r.querySelector('.im img');im.src=e.target.value;}if(k==='bl')cnt(r.querySelector('[data-cnt="bl"]'),e.target.value,40);soft();});
-$('eds').addEventListener('focusin',e=>{const r=e.target.closest('.ed');if(r&&+r.dataset.i!==S.sel){S.sel=+r.dataset.i;document.querySelectorAll('.ed').forEach(x=>{const on=+x.dataset.i===S.sel;x.classList.toggle('sel',on);x.querySelector('[data-sel]').textContent=on?'เลือกอยู่':'เลือก';});save();}});
+$('eds').addEventListener('focusin',e=>{const r=e.target.closest('.ed');if(r&&+r.dataset.i!==S.sel){S.sel=+r.dataset.i;document.querySelectorAll('.ed').forEach(x=>{const on=+x.dataset.i===S.sel;x.classList.toggle('sel',on);x.querySelector('[data-sel]').textContent=on?'Selected':'Select';});save();}});
 $('eds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.cxr){S.cards[+b.dataset.cxr].cx=50;all();return;}
   if(b.dataset.crop){cropCard(+b.dataset.crop,b);return;}
@@ -327,35 +331,35 @@ $('eds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.dataset.del){if(S.cards.length>1){S.cards.splice(+b.dataset.del,1);S.sel=Math.min(S.sel,S.cards.length-1);all();}}
   else if(b.dataset.up){const i=+b.dataset.up;[S.cards[i-1],S.cards[i]]=[S.cards[i],S.cards[i-1]];all();}});
 $('add').addEventListener('click',()=>{if(S.cards.length<12){S.cards.push(blank());S.sel=S.cards.length-1;all();}});
-$('reset').addEventListener('click',()=>{if($('reset').dataset.c){S=JSON.parse(JSON.stringify(DEF));delete $('reset').dataset.c;$('reset').textContent='เริ่มใหม่';all();}else{$('reset').dataset.c='1';$('reset').textContent='กดอีกครั้งเพื่อล้างทั้งหมด';setTimeout(()=>{delete $('reset').dataset.c;$('reset').textContent='เริ่มใหม่'},3000);}});
+$('reset').addEventListener('click',()=>{if($('reset').dataset.c){S=JSON.parse(JSON.stringify(DEF));delete $('reset').dataset.c;$('reset').textContent='Start over';all();}else{$('reset').dataset.c='1';$('reset').textContent='Click again to clear everything';setTimeout(()=>{delete $('reset').dataset.c;$('reset').textContent='Start over'},3000);}});
 
 document.querySelector('[data-copy="messages"]').closest('.cp').addEventListener('click',async e=>{
   const b=e.target.closest('[data-copy]');if(!b)return;const k=b.dataset.copy;
   const txt=k==='messages'?JSON.stringify(messages()):k==='broadcast'?JSON.stringify({messages:messages()},null,2):JSON.stringify(contents(),null,2);
-  try{await navigator.clipboard.writeText(txt);const p=problems();msg('cpMsg',p.length?'err':'ok',p.length?'ก๊อปแล้ว แต่ยังมีจุดต้องแก้: '+p.join(' / '):'ก๊อปแล้ว');}catch(_){msg('cpMsg','err','ก๊อปไม่ได้ ให้เลือกข้อความในกล่อง JSON เอง');}
+  try{await navigator.clipboard.writeText(txt);const p=problems();msg('cpMsg',p.length?'err':'ok',p.length?'Copied, but still needs fixing: '+p.join(' / '):'Copied');}catch(_){msg('cpMsg','err','Could not copy. Select the text in the JSON box instead.');}
 });
 
 /* ---------- per-card crop ---------- */
 function cropCard(i,btn){
   const k=S.cards[i];if(!k.img)return;
   const im=new Image();im.crossOrigin='anonymous';
-  btn.disabled=true;const label=btn.textContent;btn.textContent='กำลังทำ…';
+  btn.disabled=true;const label=btn.textContent;btn.textContent='Working…';
   const done=()=>{btn.disabled=false;btn.textContent=label;};
-  im.onerror=()=>{done();msg('upMsg','err','เปิดรูปการ์ด '+(i+1)+' เพื่อครอปไม่ได้ ใช้ได้กับรูปจากคลัง GitHub เท่านั้น');};
+  im.onerror=()=>{done();msg('upMsg','err','Could not open the image for card '+(i+1)+'. Cropping works with images from the GitHub library only.');};
   im.onload=async()=>{
     const H=Math.round(1040*S.r/100),cv=document.createElement('canvas');cv.width=1040;cv.height=H;
     const iw=im.naturalWidth,ih=im.naturalHeight,tr=H/1040,p=k.cx/100;let sx=0,sy=0,sw=iw,sh=ih;
     if(ih/iw>tr){sh=iw*tr;sy=(ih-sh)*p}else{sw=ih/tr;sx=(iw-sw)*p}
     cv.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,1040,H);
-    let data;try{data=cv.toDataURL('image/jpeg',.86);}catch(_){done();msg('upMsg','err','รูปนี้มาจากเว็บอื่น ครอปในหน้านี้ไม่ได้');return;}
+    let data;try{data=cv.toDataURL('image/jpeg',.86);}catch(_){done();msg('upMsg','err','This image is from another site and cannot be cropped here.');return;}
     const base=safe(decodeURIComponent(k.img.split('/').pop()).replace(/\.[^.]+$/,''))||'card';
-    if(!EP){const a=document.createElement('a');a.download=base+'-crop.jpg';a.href=data;a.click();done();msg('upMsg','ok','ดาวน์โหลดรูปที่ครอปของการ์ด '+(i+1)+' แล้ว อัปขึ้น GitHub แล้ววางลิงก์ใหม่ในช่องรูปของการ์ด');return;}
-    const pc=$('pc').value;if(!pc){done();msg('upMsg','err','ใส่รหัสผ่านทีมในส่วน "เพิ่มรูปใหม่" ก่อน');return;}
+    if(!EP){const a=document.createElement('a');a.download=base+'-crop.jpg';a.href=data;a.click();done();msg('upMsg','ok','Downloaded the cropped image for card '+(i+1)+'. Upload it to GitHub and paste the new link into the card.');return;}
+    const pc=$('pc').value;if(!pc){done();msg('upMsg','err','Enter the team passcode under "Add a new image" first');return;}
     const parts=k.img.replace(PAGES,'').split('/');const dir=safe($('fdir').value)||(parts.length>1?safe(parts[0]):'')||'uploads';
     try{
       const r=await fetch(EP,{method:'POST',body:JSON.stringify({passcode:pc,folder:dir,filename:base+'-crop',base64:data.split(',')[1]})});const j=await r.json();
-      if(!j.ok)throw new Error(j.error||'อัปไม่สำเร็จ');
-      k.img=j.url;k.cx=50;all();msg('upMsg','ok','อัปรูปที่ครอปของการ์ด '+(i+1)+' แล้ว: '+j.path+' (รอประมาณ 1–2 นาทีกว่ารูปจะเปิดได้)');
+      if(!j.ok)throw new Error(trErr(j.error));
+      k.img=j.url;k.cx=50;all();msg('upMsg','ok','Uploaded the cropped image for card '+(i+1)+': '+j.path+' (allow about 1–2 minutes before it opens)');
     }catch(e){msg('upMsg','err',e.message);}finally{done();}
   };
   im.src=k.img+(k.img.includes('?')?'&':'?')+'c='+Date.now();
@@ -366,10 +370,10 @@ function renderProj(){$('proj').innerHTML=Object.entries(ST.projects).map(([id,p
 function switchTo(id){save();ST.cur=id;S=cleanData(ST.projects[id].data)||clone(DEF);save();renderProj();all();}
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 $('proj').addEventListener('change',e=>switchTo(e.target.value));
-$('pNew').addEventListener('click',()=>{const n=prompt('ตั้งชื่องานใหม่ เช่น Dyson ธ.ค. หรือ JSM Holiday');if(n===null)return;const id=newId();ST.projects[id]={name:n.trim().slice(0,60)||'งานใหม่',data:clone(DEF)};switchTo(id);});
-$('pRen').addEventListener('click',()=>{const n=prompt('เปลี่ยนชื่องาน',ST.projects[ST.cur].name);if(n===null||!n.trim())return;ST.projects[ST.cur].name=n.trim().slice(0,60);save();renderProj();});
-$('pDup').addEventListener('click',()=>{const id=newId();ST.projects[id]={name:ST.projects[ST.cur].name+' (สำเนา)',data:clone(S)};switchTo(id);});
-$('pDel').addEventListener('click',()=>{if(Object.keys(ST.projects).length<2)return;if(!confirm('ลบงาน "'+ST.projects[ST.cur].name+'" ออกจากเบราว์เซอร์นี้?'))return;delete ST.projects[ST.cur];ST.cur=Object.keys(ST.projects)[0];S=cleanData(ST.projects[ST.cur].data)||clone(DEF);save();renderProj();all();});
+$('pNew').addEventListener('click',()=>{const n=prompt('Name the new project, e.g. Dyson Dec or JSM Holiday');if(n===null)return;const id=newId();ST.projects[id]={name:n.trim().slice(0,60)||'New project',data:clone(DEF)};switchTo(id);});
+$('pRen').addEventListener('click',()=>{const n=prompt('Rename project',ST.projects[ST.cur].name);if(n===null||!n.trim())return;ST.projects[ST.cur].name=n.trim().slice(0,60);save();renderProj();});
+$('pDup').addEventListener('click',()=>{const id=newId();ST.projects[id]={name:ST.projects[ST.cur].name+' (copy)',data:clone(S)};switchTo(id);});
+$('pDel').addEventListener('click',()=>{if(Object.keys(ST.projects).length<2)return;if(!confirm('Delete "'+ST.projects[ST.cur].name+'" from this browser?'))return;delete ST.projects[ST.cur];ST.cur=Object.keys(ST.projects)[0];S=cleanData(ST.projects[ST.cur].data)||clone(DEF);save();renderProj();all();});
 
 /* ---------- share link ---------- */
 const b64u=bytes=>{let s='';bytes.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
@@ -378,18 +382,18 @@ async function dec(t){let s=t.slice(1).replace(/-/g,'+').replace(/_/g,'/');while
 $('pShare').addEventListener('click',async()=>{
   const d=clone(S);delete d.sel;const url=location.origin+location.pathname+'#s='+await enc({v:1,name:ST.projects[ST.cur].name,data:d});
   $('shareUrl').value=url;$('shareBox').hidden=false;
-  try{await navigator.clipboard.writeText(url);$('shareCopy').textContent='ก๊อปแล้ว';}catch(_){$('shareCopy').textContent='ก๊อปลิงก์';}
-  setTimeout(()=>$('shareCopy').textContent='ก๊อปลิงก์',2000);
+  try{await navigator.clipboard.writeText(url);$('shareCopy').textContent='Copied';}catch(_){$('shareCopy').textContent='Copy link';}
+  setTimeout(()=>$('shareCopy').textContent='Copy link',2000);
 });
-$('shareCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('shareUrl').value);$('shareCopy').textContent='ก๊อปแล้ว';}catch(_){$('shareUrl').select();}});
+$('shareCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('shareUrl').value);$('shareCopy').textContent='Copied';}catch(_){$('shareUrl').select();}});
 function showBanner(t){$('banner').textContent=t;$('banner').hidden=false;}
 async function openShared(){
   if(!location.hash.startsWith('#s='))return;
   try{
     const o=await dec(location.hash.slice(3)),d=cleanData(o&&o.data);if(!d)throw 0;
-    const id=newId();ST.projects[id]={name:String(o.name||'งานที่แชร์มา').slice(0,50)+' (จากลิงก์)',data:d};save();ST.cur=id;S=d;save();
-    showBanner('เปิดงาน "'+ST.projects[id].name+'" จากลิงก์แชร์แล้ว เป็นสำเนาของคุณเอง แก้ได้โดยไม่กระทบงานต้นฉบับของคนที่แชร์ และงานเดิมของคุณยังอยู่ในเมนูงาน');
-  }catch(_){showBanner('เปิดลิงก์แชร์ไม่ได้ ลิงก์อาจไม่ครบ ลองขอลิงก์ใหม่');}
+    const id=newId();ST.projects[id]={name:String(o.name||'Shared project').slice(0,50)+' (from link)',data:d};save();ST.cur=id;S=d;save();
+    showBanner('Opened "'+ST.projects[id].name+'" from a share link. This is your own copy: edits won\'t affect the original, and your other projects are still in the Project menu.');
+  }catch(_){showBanner('Could not open the share link. It may be incomplete; ask for a new one.');}
   history.replaceState(null,'',location.pathname);
 }
 
