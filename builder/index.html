@@ -21,6 +21,14 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 header{background:#0b2e17;color:#e9f7ee;padding:20px max(4vw,16px)}
 header h1{margin:0;font-size:clamp(24px,3.4vw,36px);line-height:1.1}
 header p{margin:6px 0 0;color:#b7dcc4;max-width:75ch;font-size:15px}
+.pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(4vw,16px);background:var(--panel);border-bottom:1px solid var(--line)}
+.pbar label{font-size:14px;color:var(--mute)}
+.pbar select{width:auto;min-width:200px}
+.share{display:flex;gap:8px;padding:0 max(4vw,16px) 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.share input{flex:1 1 300px}
+.banner{margin:12px max(4vw,16px) 0;padding:10px 14px;border-radius:10px;background:light-dark(#e3f8ea,#173322);font-size:14px}
+.cnt{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.cnt.low{color:var(--warn);font-weight:500}
 .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding:20px max(4vw,16px);max-width:1340px;margin:0 auto;align-items:start}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:20px}
 .card h2{margin:0 0 10px;font-size:18px}
@@ -78,8 +86,16 @@ pre{background:#101410;color:#d9f2e0;border-radius:10px;padding:12px;font-size:1
 <body>
 <header>
   <h1>LINE Card Builder</h1>
-  <p>สร้างการ์ด Flex แบบปัดได้ ปรับความสูงรูปได้ เลือกรูปจากคลังใน GitHub หรืออัปรูปใหม่ แล้วก๊อป JSON ไปวางใน Postman</p>
+  <p>สร้างการ์ด Flex แบบปัดได้ ปรับความสูงรูปได้ เลือกรูปจากคลังใน GitHub หรืออัปรูปใหม่ แล้วก๊อป JSON ไปวางใน Postman งานทุกชิ้นเก็บไว้ในเบราว์เซอร์ของแต่ละคน คนอื่นจะเห็นงานก็ต่อเมื่อกดแชร์ลิงก์ให้</p>
 </header>
+
+<div class="pbar">
+  <label for="proj">งาน</label><select id="proj"></select>
+  <button id="pNew">+ งานใหม่</button><button id="pRen">เปลี่ยนชื่อ</button><button id="pDup">ทำสำเนา</button><button id="pDel">ลบงานนี้</button>
+  <button class="pri" id="pShare">แชร์ลิงก์</button>
+</div>
+<div class="share" id="shareBox" hidden><input id="shareUrl" readonly aria-label="ลิงก์แชร์"><button id="shareCopy">ก๊อปลิงก์</button></div>
+<div class="banner" id="banner" hidden></div>
 
 <div class="wrap">
 <main>
@@ -115,7 +131,8 @@ pre{background:#101410;color:#d9f2e0;border-radius:10px;padding:12px;font-size:1
     <div class="row" id="ly"><label>รูปแบบ</label><button class="pill" data-l="full">รูป + ข้อความ + ปุ่ม</button><button class="pill" data-l="img">รูปอย่างเดียว</button></div>
     <div class="row"><label for="oa">ชื่อ OA (ตัวอย่าง)</label><input id="oa" style="flex:1"></div>
     <div class="row"><label for="bc">สีปุ่ม</label><input type="color" id="bc" style="width:56px;height:42px;padding:2px;border-radius:10px;border:1px solid var(--line)"><input id="bcx" style="width:110px"></div>
-    <div class="row"><label for="alt">altText</label><input id="alt" style="flex:1" maxlength="400"></div>
+    <div class="row"><label for="alt">Header Chat List (altText)</label><input id="alt" style="flex:1" maxlength="400"><span class="cnt" id="altCnt"></span></div>
+    <p class="hint">ข้อความที่โชว์ในแจ้งเตือนและในรายการแชท ก่อนกดเข้ามาดูการ์ด ใส่ใจความสำคัญไว้ต้นประโยค เพราะรายการแชทโชว์แค่ช่วงแรก</p>
     <p class="hint">ความสูงรูปตั้งเป็นสัดส่วนกว้าง:สูง สูงได้ไม่เกิน 3 เท่าของความกว้าง ถ้ารูปไม่ตรงสัดส่วน LINE จะครอปตรงกลางให้ (aspectMode: cover)</p>
   </section>
 
@@ -157,9 +174,20 @@ const HIDE=['builder','apps-script','.github'];
 const W={kilo:230,mega:262,giga:296};
 const blank=()=>({img:'',t:'หัวข้อการ์ด',d:'รายละเอียดสั้น ๆ',bl:'ดูเพิ่มเติม',bt:'uri',bv:'https://'});
 const DEF={r:133,size:'mega',lay:'full',oa:'LINE OA (ตัวอย่าง)',color:'#111111',alt:'ข้อความใหม่จากเรา',sel:0,cards:[blank(),blank(),blank()]};
-let S;try{S=JSON.parse(localStorage.getItem('lcb-v1'))||null}catch(_){S=null}
-if(!S||!Array.isArray(S.cards)||!S.cards.length)S=JSON.parse(JSON.stringify(DEF));
-const save=()=>{try{localStorage.setItem('lcb-v1',JSON.stringify(S))}catch(_){}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+function cleanData(d){
+  if(!d||typeof d!=='object')return null;const str=(v,n)=>String(v??'').slice(0,n);
+  const c=(Array.isArray(d.cards)?d.cards:[]).slice(0,12).map(k=>({img:/^https:\/\//.test(k&&k.img)?str(k.img,500):'',t:str(k&&k.t,200),d:str(k&&k.d,500),bl:str(k&&k.bl,40),bt:k&&k.bt==='message'?'message':'uri',bv:str(k&&k.bv,1000)}));
+  if(!c.length)return null;
+  return{r:Math.min(150,Math.max(50,Math.round(+d.r)||133)),size:['kilo','mega','giga'].includes(d.size)?d.size:'mega',lay:d.lay==='img'?'img':'full',oa:str(d.oa,60),color:/^#[0-9A-Fa-f]{6}$/.test(d.color)?d.color:'#111111',alt:str(d.alt,400),sel:0,cards:c};
+}
+let ST;try{ST=JSON.parse(localStorage.getItem('lcb-store'))}catch(_){ST=null}
+if(!ST||!ST.projects||!ST.projects[ST.cur]){
+  let old=null;try{old=JSON.parse(localStorage.getItem('lcb-v1'))}catch(_){}
+  ST={cur:'p1',projects:{p1:{name:'งานแรก',data:cleanData(old)||clone(DEF)}}};
+}
+let S=cleanData(ST.projects[ST.cur].data)||clone(DEF);S.sel=Math.min(+ST.projects[ST.cur].data.sel||0,S.cards.length-1);
+const save=()=>{ST.projects[ST.cur].data=S;try{localStorage.setItem('lcb-store',JSON.stringify(ST))}catch(_){}};
 const nice=r=>({100:'1:1',125:'4:5',133:'3:4',150:'2:3'}[r]||`100:${r}`);
 
 /* ---------- gallery ---------- */
@@ -239,17 +267,20 @@ function renderCtl(){
   if(document.activeElement!==$('oa'))$('oa').value=S.oa;
   if(document.activeElement!==$('alt'))$('alt').value=S.alt;
   $('bc').value=S.color;if(document.activeElement!==$('bcx'))$('bcx').value=S.color;
+  cnt($('altCnt'),S.alt,400);
 }
+function cnt(el,v,max){const left=max-[...String(v||'')].length;el.textContent=`พิมพ์ได้อีก ${left} / ${max}`;el.classList.toggle('low',left<=Math.round(max*.1));}
 function renderEds(){
   $('eds').innerHTML=S.cards.map((k,i)=>`<div class="ed${i===S.sel?' sel':''}" data-i="${i}">
    <div class="h"><b>${i+1}</b><span>${esc(k.t)}</span><button data-sel="${i}">${i===S.sel?'เลือกอยู่':'เลือก'}</button><button data-up="${i}"${i?'':' disabled'} aria-label="เลื่อนการ์ด ${i+1} ไปซ้าย">‹</button><button data-del="${i}">ลบ</button></div>
    <div class="im">${k.img?`<img src="${esc(k.img)}" alt="">`:'<img alt="">'}<input data-k="img" value="${esc(k.img)}" placeholder="กดรูปในคลัง หรือวางลิงก์รูป https://…" aria-label="ลิงก์รูปการ์ด ${i+1}"></div>
    <label>หัวข้อ<input data-k="t" value="${esc(k.t)}"></label>
    <label>รายละเอียด<input data-k="d" value="${esc(k.d)}"></label>
-   <label>ข้อความบนปุ่ม<input data-k="bl" maxlength="40" value="${esc(k.bl)}"></label>
+   <label>ข้อความบนปุ่ม (แนะนำไม่เกิน 20 ตัว) <span class="cnt" data-cnt="bl"></span><input data-k="bl" maxlength="40" value="${esc(k.bl)}"></label>
    <div class="two"><select data-k="bt" aria-label="ประเภทปุ่มการ์ด ${i+1}"><option value="uri"${k.bt==='uri'?' selected':''}>เปิดลิงก์</option><option value="message"${k.bt==='message'?' selected':''}>ส่งข้อความ</option></select><input data-k="bv" value="${esc(k.bv)}" aria-label="ลิงก์หรือข้อความของการ์ด ${i+1}"></div>
   </div>`).join('');
   $('add').disabled=S.cards.length>=12;
+  document.querySelectorAll('.ed').forEach(r=>cnt(r.querySelector('[data-cnt="bl"]'),S.cards[+r.dataset.i].bl,40));
 }
 function renderPhone(){
   $('oaBar').textContent=S.oa;const w=W[S.size],car=$('car'),sl=car.scrollLeft;
@@ -276,10 +307,10 @@ $('rr').addEventListener('input',e=>{S.r=+e.target.value;renderCtl();soft();draw
 $('sz').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){S.size=b.dataset.s;all();}});
 $('ly').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){S.lay=b.dataset.l;all();}});
 $('oa').addEventListener('input',e=>{S.oa=e.target.value;soft();});
-$('alt').addEventListener('input',e=>{S.alt=e.target.value;soft();});
+$('alt').addEventListener('input',e=>{S.alt=e.target.value;cnt($('altCnt'),S.alt,400);soft();});
 $('bc').addEventListener('input',e=>{S.color=e.target.value.toUpperCase();$('bcx').value=S.color;soft();});
 $('bcx').addEventListener('input',e=>{if(/^#[0-9a-fA-F]{6}$/.test(e.target.value)){S.color=e.target.value.toUpperCase();$('bc').value=S.color;soft();}});
-$('eds').addEventListener('input',e=>{const r=e.target.closest('.ed'),k=e.target.dataset.k;if(!r||!k)return;const i=+r.dataset.i;S.cards[i][k]=e.target.value;if(k==='t')r.querySelector('.h span').textContent=e.target.value;if(k==='img'){const im=r.querySelector('.im img');im.src=e.target.value;}soft();});
+$('eds').addEventListener('input',e=>{const r=e.target.closest('.ed'),k=e.target.dataset.k;if(!r||!k)return;const i=+r.dataset.i;S.cards[i][k]=e.target.value;if(k==='t')r.querySelector('.h span').textContent=e.target.value;if(k==='img'){const im=r.querySelector('.im img');im.src=e.target.value;}if(k==='bl')cnt(r.querySelector('[data-cnt="bl"]'),e.target.value,40);soft();});
 $('eds').addEventListener('focusin',e=>{const r=e.target.closest('.ed');if(r&&+r.dataset.i!==S.sel){S.sel=+r.dataset.i;document.querySelectorAll('.ed').forEach(x=>{const on=+x.dataset.i===S.sel;x.classList.toggle('sel',on);x.querySelector('[data-sel]').textContent=on?'เลือกอยู่':'เลือก';});save();}});
 $('eds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.sel){S.sel=+b.dataset.sel;all();}
@@ -294,7 +325,39 @@ document.querySelector('[data-copy="messages"]').closest('.cp').addEventListener
   try{await navigator.clipboard.writeText(txt);const p=problems();msg('cpMsg',p.length?'err':'ok',p.length?'ก๊อปแล้ว แต่ยังมีจุดต้องแก้: '+p.join(' / '):'ก๊อปแล้ว');}catch(_){msg('cpMsg','err','ก๊อปไม่ได้ ให้เลือกข้อความในกล่อง JSON เอง');}
 });
 
-all();loadFolders();
+/* ---------- projects ---------- */
+function renderProj(){$('proj').innerHTML=Object.entries(ST.projects).map(([id,p])=>`<option value="${esc(id)}"${id===ST.cur?' selected':''}>${esc(p.name)}</option>`).join('');$('pDel').disabled=Object.keys(ST.projects).length<2;$('shareBox').hidden=true;}
+function switchTo(id){save();ST.cur=id;S=cleanData(ST.projects[id].data)||clone(DEF);save();renderProj();all();}
+const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+$('proj').addEventListener('change',e=>switchTo(e.target.value));
+$('pNew').addEventListener('click',()=>{const n=prompt('ตั้งชื่องานใหม่ เช่น Dyson ธ.ค. หรือ JSM Holiday');if(n===null)return;const id=newId();ST.projects[id]={name:n.trim().slice(0,60)||'งานใหม่',data:clone(DEF)};switchTo(id);});
+$('pRen').addEventListener('click',()=>{const n=prompt('เปลี่ยนชื่องาน',ST.projects[ST.cur].name);if(n===null||!n.trim())return;ST.projects[ST.cur].name=n.trim().slice(0,60);save();renderProj();});
+$('pDup').addEventListener('click',()=>{const id=newId();ST.projects[id]={name:ST.projects[ST.cur].name+' (สำเนา)',data:clone(S)};switchTo(id);});
+$('pDel').addEventListener('click',()=>{if(Object.keys(ST.projects).length<2)return;if(!confirm('ลบงาน "'+ST.projects[ST.cur].name+'" ออกจากเบราว์เซอร์นี้?'))return;delete ST.projects[ST.cur];ST.cur=Object.keys(ST.projects)[0];S=cleanData(ST.projects[ST.cur].data)||clone(DEF);save();renderProj();all();});
+
+/* ---------- share link ---------- */
+const b64u=bytes=>{let s='';bytes.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+async function enc(o){const raw=new TextEncoder().encode(JSON.stringify(o));if(window.CompressionStream){const st=new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u(new Uint8Array(await new Response(st).arrayBuffer()));}return 'j'+b64u(raw);}
+async function dec(t){let s=t.slice(1).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';let u=Uint8Array.from(atob(s),c=>c.charCodeAt(0));if(t[0]==='z'){const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));u=new Uint8Array(await new Response(st).arrayBuffer());}return JSON.parse(new TextDecoder().decode(u));}
+$('pShare').addEventListener('click',async()=>{
+  const d=clone(S);delete d.sel;const url=location.origin+location.pathname+'#s='+await enc({v:1,name:ST.projects[ST.cur].name,data:d});
+  $('shareUrl').value=url;$('shareBox').hidden=false;
+  try{await navigator.clipboard.writeText(url);$('shareCopy').textContent='ก๊อปแล้ว';}catch(_){$('shareCopy').textContent='ก๊อปลิงก์';}
+  setTimeout(()=>$('shareCopy').textContent='ก๊อปลิงก์',2000);
+});
+$('shareCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('shareUrl').value);$('shareCopy').textContent='ก๊อปแล้ว';}catch(_){$('shareUrl').select();}});
+function showBanner(t){$('banner').textContent=t;$('banner').hidden=false;}
+async function openShared(){
+  if(!location.hash.startsWith('#s='))return;
+  try{
+    const o=await dec(location.hash.slice(3)),d=cleanData(o&&o.data);if(!d)throw 0;
+    const id=newId();ST.projects[id]={name:String(o.name||'งานที่แชร์มา').slice(0,50)+' (จากลิงก์)',data:d};save();ST.cur=id;S=d;save();
+    showBanner('เปิดงาน "'+ST.projects[id].name+'" จากลิงก์แชร์แล้ว เป็นสำเนาของคุณเอง แก้ได้โดยไม่กระทบงานต้นฉบับของคนที่แชร์ และงานเดิมของคุณยังอยู่ในเมนูงาน');
+  }catch(_){showBanner('เปิดลิงก์แชร์ไม่ได้ ลิงก์อาจไม่ครบ ลองขอลิงก์ใหม่');}
+  history.replaceState(null,'',location.pathname);
+}
+
+openShared().then(()=>{renderProj();all();loadFolders();});
 }
 </script>
 </body>
