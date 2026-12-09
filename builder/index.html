@@ -75,6 +75,7 @@ header p{margin:6px 0 0;color:#b7dcc4;max-width:75ch;font-size:15px}
 .bub{flex:none;scroll-snap-align:start;background:#fff;color:#111;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
 .bub .ph{width:100%;background:#d9d9d9;display:grid;place-items:center;color:#777;font-size:13px}
 .bub img{display:block;width:100%;object-fit:cover}
+.bub .hero{width:100%;background-color:#d9d9d9;background-repeat:no-repeat}
 .bub .bd{padding:12px 14px 4px;flex:1}
 .bub .bd b{display:block;font-size:16px;line-height:1.3}
 .bub .bd p{margin:4px 0 0;font-size:13px;color:#666;line-height:1.4}
@@ -114,7 +115,9 @@ pre{background:#101410;color:#d9f2e0;border-radius:10px;padding:12px;font-size:1
       <canvas id="cv" width="1040" height="1387"></canvas>
       <div class="f">
         <div class="num" id="cropInfo"></div>
-        <label class="hint">Crop position (top ↔ bottom / left ↔ right) <span class="cnt" id="cropPosV">50%</span><input type="range" id="cropPos" min="0" max="100" value="50"></label>
+        <label class="hint">Zoom <span class="cnt" id="nzV">100%</span><input type="range" id="nz" min="100" max="300" value="100"></label>
+        <label class="hint">Horizontal (left ↔ right) <span class="cnt" id="nxV">50%</span><input type="range" id="nx" min="0" max="100" value="50"></label>
+        <label class="hint">Vertical (top ↔ bottom) <span class="cnt" id="nyV">50%</span><input type="range" id="ny" min="0" max="100" value="50"></label>
         <div class="cp" style="margin-top:0"><button id="cropReset">Reset position</button></div>
         <label class="hint">File name<input id="fname" placeholder="e.g. card1"></label>
         <label class="hint">GitHub folder<input id="fdir" placeholder="e.g. dyson-dec"></label>
@@ -176,12 +179,13 @@ const OWNER=window.REPO_OWNER||'mangokarnstudio',REPO=window.REPO_NAME||'line-as
 const PAGES=`https://${OWNER}.github.io/${REPO}/`;
 const HIDE=['builder','apps-script','.github'];
 const W={kilo:230,mega:262,giga:296};
-const blank=()=>({img:'',cx:50,t:'Card title',d:'Short description',bl:'Learn more',bt:'uri',bv:'https://'});
+const blank=()=>({img:'',cx:50,cy:50,z:100,t:'Card title',d:'Short description',bl:'Learn more',bt:'uri',bv:'https://'});
 const DEF={r:133,size:'mega',lay:'full',oa:'LINE OA (preview)',color:'#111111',alt:'New message from us',sel:0,cards:[blank(),blank(),blank()]};
 const clone=o=>JSON.parse(JSON.stringify(o));
+const clampN=(v,a,b,d)=>{v=Math.round(+v);return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;};
 function cleanData(d){
   if(!d||typeof d!=='object')return null;const str=(v,n)=>String(v??'').slice(0,n);
-  const c=(Array.isArray(d.cards)?d.cards:[]).slice(0,12).map(k=>({img:/^https:\/\//.test(k&&k.img)?str(k.img,500):'',cx:Math.min(100,Math.max(0,Math.round(+(k&&k.cx))||50)),t:str(k&&k.t,200),d:str(k&&k.d,500),bl:str(k&&k.bl,40),bt:k&&k.bt==='message'?'message':'uri',bv:str(k&&k.bv,1000)}));
+  const c=(Array.isArray(d.cards)?d.cards:[]).slice(0,12).map(k=>({img:/^https:\/\//.test(k&&k.img)?str(k.img,500):'',cx:clampN(k&&k.cx,0,100,50),cy:clampN(k&&k.cy!=null?k.cy:k&&k.cx,0,100,50),z:clampN(k&&k.z,100,300,100),t:str(k&&k.t,200),d:str(k&&k.d,500),bl:str(k&&k.bl,40),bt:k&&k.bt==='message'?'message':'uri',bv:str(k&&k.bv,1000)}));
   if(!c.length)return null;
   return{r:Math.min(150,Math.max(50,Math.round(+d.r)||133)),size:['kilo','mega','giga'].includes(d.size)?d.size:'mega',lay:d.lay==='img'?'img':'full',oa:str(d.oa,60),color:/^#[0-9A-Fa-f]{6}$/.test(d.color)?d.color:'#111111',alt:str(d.alt,400),sel:0,cards:c};
 }
@@ -219,18 +223,18 @@ $('gallery').addEventListener('click',e=>{const b=e.target.closest('[data-url]')
 
 /* ---------- crop + upload ---------- */
 let srcImg=null;
+function cropRect(iw,ih,tr,z,px,py){let cw=iw,ch=iw*tr;if(ch>ih){ch=ih;cw=ih/tr;}cw/=z;ch/=z;return{sx:(iw-cw)*px,sy:(ih-ch)*py,sw:cw,sh:ch};}
 function drawCrop(){
   if(!srcImg)return;const cv=$('cv'),H=Math.round(1040*S.r/100);cv.width=1040;cv.height=H;
-  const ctx=cv.getContext('2d'),iw=srcImg.naturalWidth,ih=srcImg.naturalHeight,tr=H/1040,p=$('cropPos').value/100;
-  let sx=0,sy=0,sw=iw,sh=ih;
-  if(ih/iw>tr){sh=iw*tr;sy=(ih-sh)*p}else{sw=ih/tr;sx=(iw-sw)*p}
-  ctx.drawImage(srcImg,sx,sy,sw,sh,0,0,1040,H);
+  const c=cropRect(srcImg.naturalWidth,srcImg.naturalHeight,H/1040,+$('nz').value/100,+$('nx').value/100,+$('ny').value/100);
+  cv.getContext('2d').drawImage(srcImg,c.sx,c.sy,c.sw,c.sh,0,0,1040,H);
+  $('nzV').textContent=$('nz').value+'%';$('nxV').textContent=$('nx').value+'%';$('nyV').textContent=$('ny').value+'%';
   $('cropInfo').textContent=`Cropped to 1040 × ${H} px (${nice(S.r)})`;
 }
 function loadFile(f){
   if(!f||!/^image\//.test(f.type)){msg('upMsg','err','Please use an image file');return;}
   const u=URL.createObjectURL(f),im=new Image();
-  im.onload=()=>{srcImg=im;$('cropBox').hidden=false;$('cropPos').value=50;$('cropPosV').textContent='50%';if(!$('fname').value)$('fname').value=f.name.replace(/\.[^.]+$/,'');drawCrop();};
+  im.onload=()=>{srcImg=im;$('cropBox').hidden=false;resetNew();if(!$('fname').value)$('fname').value=f.name.replace(/\.[^.]+$/,'');drawCrop();};
   im.onerror=()=>msg('upMsg','err','Could not open this image');im.src=u;
 }
 $('file').addEventListener('change',e=>loadFile(e.target.files[0]));
@@ -238,8 +242,9 @@ const dz=$('drop');
 ['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));
 ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('on')}));
 dz.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
-$('cropPos').addEventListener('input',()=>{$('cropPosV').textContent=$('cropPos').value+'%';drawCrop();});
-$('cropReset').addEventListener('click',()=>{$('cropPos').value=50;$('cropPosV').textContent='50%';drawCrop();});
+function resetNew(){$('nz').value=100;$('nx').value=50;$('ny').value=50;}
+['nz','nx','ny'].forEach(id=>$(id).addEventListener('input',drawCrop));
+$('cropReset').addEventListener('click',()=>{resetNew();drawCrop();});
 const safe=s=>String(s||'').toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
 $('dl').addEventListener('click',()=>{if(!srcImg)return;const a=document.createElement('a');a.download=(safe($('fname').value)||'card')+'.jpg';a.href=$('cv').toDataURL('image/jpeg',.86);a.click();});
 try{$('pc').value=localStorage.getItem('lcb-pc')||''}catch(_){}
@@ -281,8 +286,10 @@ function renderEds(){
   $('eds').innerHTML=S.cards.map((k,i)=>`<div class="ed${i===S.sel?' sel':''}" data-i="${i}">
    <div class="h"><b>${i+1}</b><span>${esc(k.t)}</span><button data-sel="${i}">${i===S.sel?'Selected':'Select'}</button><button data-up="${i}"${i?'':' disabled'} aria-label="Move card ${i+1} left">‹</button><button data-del="${i}">Delete</button></div>
    <div class="im">${k.img?`<img src="${esc(k.img)}" alt="">`:'<img alt="">'}<input data-k="img" value="${esc(k.img)}" placeholder="Pick from the library or paste an image link https://…" aria-label="Image link for card ${i+1}"></div>
-   ${k.img?`<div class="cropRow"><label>Crop position (top ↔ bottom / left ↔ right) <span class="cnt" data-cxv>${k.cx}%</span><input type="range" data-k="cx" min="0" max="100" value="${k.cx}"></label>
-     <span class="warn" data-cxw${k.cx===50?' hidden':''}>LINE always crops from the center. Save a cropped image so the real card matches the preview.</span>
+   ${k.img?`<div class="cropRow"><label>Zoom <span class="cnt" data-v="z">${k.z}%</span><input type="range" data-k="z" min="100" max="300" value="${k.z}"></label>
+     <label>Horizontal (left ↔ right) <span class="cnt" data-v="cx">${k.cx}%</span><input type="range" data-k="cx" min="0" max="100" value="${k.cx}"></label>
+     <label>Vertical (top ↔ bottom) <span class="cnt" data-v="cy">${k.cy}%</span><input type="range" data-k="cy" min="0" max="100" value="${k.cy}"></label>
+     <span class="warn" data-cxw${moved(k)?'':' hidden'}>LINE always crops from the center. Save a cropped image so the real card matches the preview.</span>
      <div class="cp"><button data-crop="${i}">${EP?'Upload cropped image to GitHub':'Download cropped image'}</button><button data-cxr="${i}">Reset position</button></div></div>`:''}
    <label>Title<input data-k="t" value="${esc(k.t)}"></label>
    <label>Description<input data-k="d" value="${esc(k.d)}"></label>
@@ -292,10 +299,14 @@ function renderEds(){
   $('add').disabled=S.cards.length>=12;
   document.querySelectorAll('.ed').forEach(r=>cnt(r.querySelector('[data-cnt="bl"]'),S.cards[+r.dataset.i].bl,40));
 }
+const DIM={};
+function dims(u){if(DIM[u])return DIM[u];DIM[u]='loading';const im=new Image();im.onload=()=>{DIM[u]=[im.naturalWidth,im.naturalHeight];renderPhone();};im.onerror=()=>{DIM[u]='err';};im.src=u;return 'loading';}
+function bgSize(k){const d=dims(k.img);if(!Array.isArray(d))return 'cover';const [iw,ih]=d,c=cropRect(iw,ih,S.r/100,k.z/100,0,0);return (iw/c.sw*100).toFixed(2)+'% auto';}
+const moved=k=>k.cx!==50||k.cy!==50||k.z!==100;
 function renderPhone(){
   $('oaBar').textContent=S.oa;const w=W[S.size],car=$('car'),sl=car.scrollLeft;
   car.style.setProperty('--btn',S.color);
-  car.innerHTML=S.cards.map(k=>{const im=k.img?`<img src="${esc(k.img)}" alt="" style="aspect-ratio:100/${S.r};object-position:${k.cx}% ${k.cx}%">`:`<div class="ph" style="aspect-ratio:100/${S.r}">No image yet</div>`;
+  car.innerHTML=S.cards.map(k=>{const im=k.img?`<div class="hero" style="aspect-ratio:100/${S.r};background-image:url('${esc(k.img).replace(/'/g,'%27')}');background-size:${bgSize(k)};background-position:${k.cx}% ${k.cy}%"></div>`:`<div class="ph" style="aspect-ratio:100/${S.r}">No image yet</div>`;
     return `<div class="bub" style="width:${w}px">${im}${S.lay==='img'?'':`<div class="bd"><b>${esc(k.t)}</b><p>${esc(k.d)}</p></div><div class="ft"><div>${esc(k.bl)}</div></div>`}</div>`}).join('');
   car.scrollLeft=sl;
 }
@@ -307,7 +318,7 @@ function contents(){return{type:'carousel',contents:S.cards.map(k=>{
     body:{type:'box',layout:'vertical',spacing:'sm',contents:[{type:'text',text:k.t||' ',weight:'bold',size:'lg',wrap:true},{type:'text',text:k.d||' ',size:'sm',color:'#666666',wrap:true}]},
     footer:{type:'box',layout:'vertical',contents:[{type:'button',style:'primary',color:S.color,action:act(k)}]}};})};}
 const messages=()=>[{type:'flex',altText:S.alt||'New message',contents:contents()}];
-function problems(){const p=[];S.cards.forEach((k,i)=>{if(!/^https:\/\//.test(k.img))p.push(`Card ${i+1} has no image`);if(S.lay!=='img'&&!k.bl)p.push(`Card ${i+1} has no button label`);if(k.bt==='uri'&&!/^https?:\/\/.+\..+/.test(k.bv))p.push(`Card ${i+1} link is not valid`);if(k.img&&k.cx!==50)p.push(`Card ${i+1} crop position changed but no cropped image saved yet`);if((k.bl||'').length>40)p.push(`Card ${i+1} button label is over 40 characters`);});return p;}
+function problems(){const p=[];S.cards.forEach((k,i)=>{if(!/^https:\/\//.test(k.img))p.push(`Card ${i+1} has no image`);if(S.lay!=='img'&&!k.bl)p.push(`Card ${i+1} has no button label`);if(k.bt==='uri'&&!/^https?:\/\/.+\..+/.test(k.bv))p.push(`Card ${i+1} link is not valid`);if(k.img&&moved(k))p.push(`Card ${i+1} crop position changed but no cropped image saved yet`);if((k.bl||'').length>40)p.push(`Card ${i+1} button label is over 40 characters`);});return p;}
 function renderOut(){const p=problems();$('js').textContent=(p.length?'// ⚠️ '+p.join(' / ')+'\n':'')+JSON.stringify(messages(),null,2);}
 function all(){renderCtl();renderEds();renderPhone();renderOut();save();}
 const soft=()=>{renderPhone();renderOut();save();};
@@ -321,11 +332,11 @@ $('alt').addEventListener('input',e=>{S.alt=e.target.value;cnt($('altCnt'),S.alt
 $('bc').addEventListener('input',e=>{S.color=e.target.value.toUpperCase();$('bcx').value=S.color;soft();});
 $('bcx').addEventListener('input',e=>{if(/^#[0-9a-fA-F]{6}$/.test(e.target.value)){S.color=e.target.value.toUpperCase();$('bc').value=S.color;soft();}});
 $('eds').addEventListener('input',e=>{const r=e.target.closest('.ed'),k=e.target.dataset.k;if(!r||!k)return;const i=+r.dataset.i;
-  if(k==='cx'){const v=+e.target.value;S.cards[i].cx=v;r.querySelector('[data-cxv]').textContent=v+'%';r.querySelector('[data-cxw]').hidden=v===50;soft();return;}
+  if(k==='cx'||k==='cy'||k==='z'){const v=+e.target.value;S.cards[i][k]=v;r.querySelector(`[data-v="${k}"]`).textContent=v+'%';r.querySelector('[data-cxw]').hidden=!moved(S.cards[i]);soft();return;}
   S.cards[i][k]=e.target.value;if(k==='t')r.querySelector('.h span').textContent=e.target.value;if(k==='img'){const im=r.querySelector('.im img');im.src=e.target.value;}if(k==='bl')cnt(r.querySelector('[data-cnt="bl"]'),e.target.value,40);soft();});
 $('eds').addEventListener('focusin',e=>{const r=e.target.closest('.ed');if(r&&+r.dataset.i!==S.sel){S.sel=+r.dataset.i;document.querySelectorAll('.ed').forEach(x=>{const on=+x.dataset.i===S.sel;x.classList.toggle('sel',on);x.querySelector('[data-sel]').textContent=on?'Selected':'Select';});save();}});
 $('eds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.cxr){S.cards[+b.dataset.cxr].cx=50;all();return;}
+  if(b.dataset.cxr){const c=S.cards[+b.dataset.cxr];c.cx=50;c.cy=50;c.z=100;all();return;}
   if(b.dataset.crop){cropCard(+b.dataset.crop,b);return;}
   if(b.dataset.sel){S.sel=+b.dataset.sel;all();}
   else if(b.dataset.del){if(S.cards.length>1){S.cards.splice(+b.dataset.del,1);S.sel=Math.min(S.sel,S.cards.length-1);all();}}
@@ -348,9 +359,8 @@ function cropCard(i,btn){
   im.onerror=()=>{done();msg('upMsg','err','Could not open the image for card '+(i+1)+'. Cropping works with images from the GitHub library only.');};
   im.onload=async()=>{
     const H=Math.round(1040*S.r/100),cv=document.createElement('canvas');cv.width=1040;cv.height=H;
-    const iw=im.naturalWidth,ih=im.naturalHeight,tr=H/1040,p=k.cx/100;let sx=0,sy=0,sw=iw,sh=ih;
-    if(ih/iw>tr){sh=iw*tr;sy=(ih-sh)*p}else{sw=ih/tr;sx=(iw-sw)*p}
-    cv.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,1040,H);
+    const c=cropRect(im.naturalWidth,im.naturalHeight,H/1040,k.z/100,k.cx/100,k.cy/100);
+    cv.getContext('2d').drawImage(im,c.sx,c.sy,c.sw,c.sh,0,0,1040,H);
     let data;try{data=cv.toDataURL('image/jpeg',.86);}catch(_){done();msg('upMsg','err','This image is from another site and cannot be cropped here.');return;}
     const base=safe(decodeURIComponent(k.img.split('/').pop()).replace(/\.[^.]+$/,''))||'card';
     if(!EP){const a=document.createElement('a');a.download=base+'-crop.jpg';a.href=data;a.click();done();msg('upMsg','ok','Downloaded the cropped image for card '+(i+1)+'. Upload it to GitHub and paste the new link into the card.');return;}
@@ -359,7 +369,7 @@ function cropCard(i,btn){
     try{
       const r=await fetch(EP,{method:'POST',body:JSON.stringify({passcode:pc,folder:dir,filename:base+'-crop',base64:data.split(',')[1]})});const j=await r.json();
       if(!j.ok)throw new Error(trErr(j.error));
-      k.img=j.url;k.cx=50;all();msg('upMsg','ok','Uploaded the cropped image for card '+(i+1)+': '+j.path+' (allow about 1–2 minutes before it opens)');
+      k.img=j.url;k.cx=50;k.cy=50;k.z=100;all();msg('upMsg','ok','Uploaded the cropped image for card '+(i+1)+': '+j.path+' (allow about 1–2 minutes before it opens)');
     }catch(e){msg('upMsg','err',e.message);}finally{done();}
   };
   im.src=k.img+(k.img.includes('?')?'&':'?')+'c='+Date.now();
