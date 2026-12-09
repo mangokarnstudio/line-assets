@@ -26,6 +26,8 @@ header p{margin:6px 0 0;color:#b7dcc4;max-width:75ch;font-size:15px}
 .pbar select{width:auto;min-width:200px}
 .share{display:flex;gap:8px;padding:0 max(4vw,16px) 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 .share input{flex:1 1 300px}
+.saved{font-size:13px;color:var(--mute);margin-left:auto}
+.saved.err{color:var(--warn);font-weight:500}
 .banner{margin:12px max(4vw,16px) 0;padding:10px 14px;border-radius:10px;background:light-dark(#e3f8ea,#173322);font-size:14px}
 .cnt{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .cnt.low{color:var(--warn);font-weight:500}
@@ -96,7 +98,8 @@ pre{background:#101410;color:#d9f2e0;border-radius:10px;padding:12px;font-size:1
 <div class="pbar">
   <label for="proj">Project</label><select id="proj"></select>
   <button id="pNew">+ New project</button><button id="pRen">Rename</button><button id="pDup">Duplicate</button><button id="pDel">Delete project</button>
-  <button class="pri" id="pShare">Share link</button>
+  <button id="pSave">Save</button><button class="pri" id="pShare">Share link</button>
+  <span class="saved" id="savedAt" role="status">Not saved yet</span>
 </div>
 <div class="share" id="shareBox" hidden><input id="shareUrl" readonly aria-label="Share link"><button id="shareCopy">Copy link</button></div>
 <div class="banner" id="banner" hidden></div>
@@ -195,7 +198,9 @@ if(!ST||!ST.projects||!ST.projects[ST.cur]){
   ST={cur:'p1',projects:{p1:{name:'My first project',data:cleanData(old)||clone(DEF)}}};
 }
 let S=cleanData(ST.projects[ST.cur].data)||clone(DEF);S.sel=Math.min(+ST.projects[ST.cur].data.sel||0,S.cards.length-1);
-const save=()=>{ST.projects[ST.cur].data=S;try{localStorage.setItem('lcb-store',JSON.stringify(ST))}catch(_){}};
+const hhmm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function showSaved(){const el=document.getElementById('savedAt');if(!el)return;const t=ST.projects[ST.cur].savedAt;el.classList.remove('err');el.textContent=t?'Auto-saved '+hhmm(t)+' · this browser only':'Not saved yet';}
+const save=()=>{ST.projects[ST.cur].data=S;ST.projects[ST.cur].savedAt=Date.now();try{localStorage.setItem('lcb-store',JSON.stringify(ST));showSaved();}catch(_){const el=document.getElementById('savedAt');if(el){el.textContent='Could not save: browser storage is blocked. Use Share link to keep a copy.';el.classList.add('err');}}};
 const nice=r=>({100:'1:1',125:'4:5',133:'3:4',150:'2:3'}[r]||`100:${r}`);
 
 /* ---------- gallery ---------- */
@@ -376,7 +381,7 @@ function cropCard(i,btn){
 }
 
 /* ---------- projects ---------- */
-function renderProj(){$('proj').innerHTML=Object.entries(ST.projects).map(([id,p])=>`<option value="${esc(id)}"${id===ST.cur?' selected':''}>${esc(p.name)}</option>`).join('');$('pDel').disabled=Object.keys(ST.projects).length<2;$('shareBox').hidden=true;}
+function renderProj(){showSaved();$('proj').innerHTML=Object.entries(ST.projects).map(([id,p])=>`<option value="${esc(id)}"${id===ST.cur?' selected':''}>${esc(p.name)}</option>`).join('');$('pDel').disabled=Object.keys(ST.projects).length<2;$('shareBox').hidden=true;}
 function switchTo(id){save();ST.cur=id;S=cleanData(ST.projects[id].data)||clone(DEF);save();renderProj();all();}
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 $('proj').addEventListener('change',e=>switchTo(e.target.value));
@@ -384,6 +389,8 @@ $('pNew').addEventListener('click',()=>{const n=prompt('Name the new project, e.
 $('pRen').addEventListener('click',()=>{const n=prompt('Rename project',ST.projects[ST.cur].name);if(n===null||!n.trim())return;ST.projects[ST.cur].name=n.trim().slice(0,60);save();renderProj();});
 $('pDup').addEventListener('click',()=>{const id=newId();ST.projects[id]={name:ST.projects[ST.cur].name+' (copy)',data:clone(S)};switchTo(id);});
 $('pDel').addEventListener('click',()=>{if(Object.keys(ST.projects).length<2)return;if(!confirm('Delete "'+ST.projects[ST.cur].name+'" from this browser?'))return;delete ST.projects[ST.cur];ST.cur=Object.keys(ST.projects)[0];S=cleanData(ST.projects[ST.cur].data)||clone(DEF);save();renderProj();all();});
+
+$('pSave').addEventListener('click',()=>{save();const b=$('pSave');b.textContent='Saved ✓';setTimeout(()=>b.textContent='Save',1500);});
 
 /* ---------- share link ---------- */
 const b64u=bytes=>{let s='';bytes.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
